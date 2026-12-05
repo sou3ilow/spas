@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>表エディタ</title>
+  <style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#edf1f4, #171d23);
+  --surface: light-dark(#fff, #242d35);
+  --header: light-dark(#f2f5f8, #303b46);
+  --line: light-dark(#dce3e9, #465462);
+  --text: light-dark(#172635, #eef4fa);
+  --muted: light-dark(#4c6072, #b2c2d2);
+  --accent: light-dark(#166d62, #7ddaca);
+  --accent-text: light-dark(#fff, #0e312c);
+  --selection: light-dark(#def3ed, #234a45);
+  --row-heading: 3.2rem;
+  --column-heading: 2rem;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button, input[type="number"] {
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  background: var(--surface);
+}
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
+.primary:hover { filter: brightness(.93); }
+.sheet-app { max-width: 100rem; margin: 0 auto; padding: clamp(.65rem, 2vw, 1.65rem); }
+.sheet-header { display: flex; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .65rem; }
+.title-group { display: flex; align-items: baseline; gap: .4rem; flex: 1; min-width: 0; }
+.title-label, .export-label { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.sheet-title {
+  width: min(40rem, 100%);
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  padding: .15rem .35rem;
+  background: transparent;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+}
+.sheet-title:hover, .sheet-title:focus { border-color: var(--line); background: var(--surface); }
+.export-actions { display: flex; align-items: center; gap: .3rem; flex: none; }
+
+.workspace { border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); overflow: hidden; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; padding: .6rem; border-bottom: 1px solid var(--line); }
+.tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.toolbar button, .toolbar input { font-size: .875rem; }
+.toolbar button[aria-pressed="true"], .toolbar button[aria-pressed="mixed"] { background: var(--selection); border-color: var(--accent); }
+.width-label { margin-left: .3rem; }
+.width-label, .unit { font-size: .875rem; color: var(--muted); }
+#column-width { width: 4.5em; }
+.address-bar { display: flex; min-height: 2rem; align-items: center; border-bottom: 1px solid var(--line); }
+#address { min-width: 5.5rem; padding: .3rem .55rem; border-right: 1px solid var(--line); font-weight: 650; }
+.cell-value { min-width: 0; padding: .25rem .6rem; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+.viewport { height: clamp(17rem, 66dvh, 58rem); overflow: auto; overscroll-behavior: contain; }
+.sheet-surface { position: relative; width: max-content; }
+#grid { table-layout: fixed; border-spacing: 0; font-size: .875rem; user-select: none; }
+#grid :is(th, td) { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#grid th { padding: 0; font-weight: 600; color: var(--muted); background: var(--header); }
+#grid thead th { position: sticky; top: 0; z-index: 2; height: var(--column-heading); }
+#grid tr > :first-child { position: sticky; left: 0; z-index: 1; }
+#grid thead tr > :first-child { z-index: 3; }
+#grid th.header-selected { background: var(--selection); color: var(--text); }
+.header-button { display: block; width: 100%; min-height: 1.85rem; padding: 0; border: 0; background: transparent; border-radius: 0; }
+.header-button:hover { background: var(--selection); }
+.resize-handle { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
+.resize-handle:hover { background: var(--accent); opacity: .6; }
+.column-width-probe { position: fixed; top: 0; left: 0; width: max-content; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+#grid td {
+  height: 1.85rem;
+  padding: .23rem .5rem;
+  vertical-align: top;
+  scroll-margin: var(--column-heading) .25rem .25rem var(--row-heading);
+  cursor: cell;
+}
+.cell-text { display: block; overflow: hidden; white-space: pre; text-overflow: ellipsis; min-height: 1.2em; }
+.wrap-cell .cell-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#grid td.is-selected { background: var(--selection); }
+#grid td.is-active { outline: 2px solid var(--accent); outline-offset: -2px; }
+#grid td.is-cut { outline: 1px dashed var(--accent); outline-offset: -1px; }
+
+.cell-editor {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: .22rem .5rem;
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+  border: 2px solid var(--accent);
+  border-radius: 0;
+  background: var(--surface);
+  font-size: .875rem;
+  outline: none;
+}
+.cell-editor.is-editing { pointer-events: auto; opacity: 1; }
+
+.sheet-footer { display: flex; justify-content: space-between; gap: 1rem; min-height: 2.35rem; padding: .55rem .7rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
+.sheet-footer > :last-child { flex: none; }
+.keyboard-help { margin-top: .85rem; color: var(--muted); }
+.keyboard-help summary { width: fit-content; cursor: pointer; }
+.keyboard-help dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .9rem; font-size: .875rem; }
+.keyboard-help dd { margin: 0; }
+
+dialog { width: min(34rem, calc(100% - 2rem)); padding: 1.2rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: #17263580; }
+dialog h2 { margin: 0 0 .7rem; font-size: 1.2rem; }
+dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem; background: var(--surface); border: 1px solid var(--line); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+
+@media (max-width: 40rem) {
+  .sheet-header { flex-wrap: wrap; gap: .4rem; }
+  .title-group { flex-basis: 100%; }
+  .toolbar { gap: .45rem; }
+  .toolbar button { padding-inline: .45rem; }
+  .keyboard-help dl { grid-template-columns: 1fr; }
+  .keyboard-help dd { margin-bottom: .35rem; }
+}
+</style>
+</head>
+<body>
+  <main class="sheet-app">
+    <header class="sheet-header">
+      <div class="title-group">
+        <label class="title-label" for="sheet-title">表のタイトル</label>
+        <input id="sheet-title" class="sheet-title" value="無題の表" maxlength="100" spellcheck="false">
+      </div>
+      <div class="export-actions" role="group" aria-label="エクスポート">
+        <span class="export-label">保存</span>
+        <button type="button" class="primary" id="export" aria-label="編集できる HTML で保存">HTML</button>
+        <button type="button" id="export-csv" aria-label="CSV で保存" title="BOM 付き UTF-8">CSV</button>
+        <button type="button" id="export-tsv" aria-label="TSV で保存" title="UTF-8">TSV</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="toolbar" aria-label="表の操作">
+        <div class="tool-group" aria-label="クリップボード">
+          <button type="button" id="copy" title="Ctrl+C">コピー</button>
+          <button type="button" id="cut" title="Ctrl+X">切り取り</button>
+          <button type="button" id="paste" title="Ctrl+V / Ctrl+P">貼り付け</button>
+        </div>
+        <div class="tool-group" aria-label="列の表示">
+          <button type="button" id="wrap" aria-pressed="false" title="選択した列の折り返しを切り替え">折り返し</button>
+          <label class="width-label" for="column-width">列幅</label>
+          <input type="number" id="column-width" min="48" max="1000" step="1" aria-describedby="width-unit">
+          <span class="unit" id="width-unit">px</span>
+        </div>
+        <div class="tool-group" aria-label="表のサイズ">
+          <button type="button" id="add-rows">行を追加</button>
+          <button type="button" id="add-columns">列を追加</button>
+        </div>
+      </div>
+
+      <div class="address-bar">
+        <output id="address">A1</output>
+        <span id="cell-value" class="cell-value"></span>
+      </div>
+
+      <div class="viewport" id="viewport">
+        <div id="surface" class="sheet-surface">
+          <table id="grid" role="grid" aria-label="編集できる表" aria-multiselectable="true"></table>
+          <textarea id="editor" class="cell-editor" aria-label="セルの値" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+      </div>
+
+      <footer class="sheet-footer">
+        <span id="status" role="status"></span>
+        <span id="dimensions"></span>
+      </footer>
+    </div>
+
+    <details class="keyboard-help">
+      <summary>キーボード操作</summary>
+      <dl>
+        <dt>矢印 / Shift+矢印</dt><dd>セルを移動 / 範囲を伸縮</dd>
+        <dt>Ctrl+矢印 / Ctrl+Shift+矢印</dt><dd>データの端へ移動 / データの端まで選択</dd>
+        <dt>Tab / Enter</dt><dd>右 / 下へ移動。範囲選択内では行方向 / 列方向に巡回</dd>
+        <dt>Shift+Tab / Shift+Enter</dt><dd>反対方向へ移動</dd>
+        <dt>F2 / Alt+Enter / Esc</dt><dd>セルを編集 / セル内で改行 / 編集や切り取りを取り消し</dd>
+        <dt>Ctrl+C / Ctrl+X / Ctrl+V・Ctrl+P</dt><dd>コピー / 切り取り / 貼り付け</dd>
+        <dt>F6</dt><dd>表から保存ボタンへ移動</dd>
+      </dl>
+    </details>
+
+    <dialog id="paste-dialog" aria-labelledby="paste-heading">
+      <form method="dialog">
+        <h2 id="paste-heading">貼り付け</h2>
+        <label for="paste-text">下の欄に Ctrl+V または ⌘V で貼り付けてください。</label>
+        <textarea id="paste-text" rows="6" spellcheck="false"></textarea>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel">キャンセル</button>
+          <button type="submit" value="paste" class="primary">反映</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <script id="sheet-data" type="application/json">{}</script>
+  <script>
+(() => {
+  'use strict';
+
+  const DEFAULT_TITLE = '無題の表';
+  const MIN_WIDTH = 48;
+  const MAX_WIDTH = 1000;
+  const DEFAULT_WIDTH = 112;
+  const MAX_CELLS = 50000;
+  const byId = (id) => document.getElementById(id);
+  const grid = byId('grid');
+  const surface = byId('surface');
+  const viewport = byId('viewport');
+  const editor = byId('editor');
+  const title = byId('sheet-title');
+  const widthInput = byId('column-width');
+  const wrapButton = byId('wrap');
+  const status = byId('status');
+  const pasteDialog = byId('paste-dialog');
+  const pasteText = byId('paste-text');
+  const exportTemplate = document.documentElement.cloneNode(true);
+  const saved = JSON.parse(byId('sheet-data').textContent);
+
+  let rowCount = saved.rows || 40;
+  let columnCount = saved.columns || 12;
+  const values = new Map(saved.values || []);
+  const widths = Array.from({ length: columnCount }, (_, c) => saved.widths?.[c] || DEFAULT_WIDTH);
+  const wraps = Array.from({ length: columnCount }, (_, c) => !!saved.wraps?.[c]);
+  const firstCell = { r: 0, c: 0 };
+  let anchor = firstCell;
+  let focus = firstCell;
+  let active = firstCell;
+  let displayedRange;
+  let displayedActive;
+  let editing = false;
+  let tabStart = null;
+  let pendingCut = null;
+  let pendingPaste = null;
+  let drag = null;
+  let dragFrame = 0;
+  let cells, columns, columnHeaders, rowHeaders;
+
+  const cellKey = (r, c) => `${r},${c}`;
+  const valueAt = (r, c) => values.get(cellKey(r, c)) ?? '';
+  const sameCell = (a, b) => a.r === b.r && a.c === b.c;
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+  const constrain = ({ r, c }) => ({ r: clamp(r, 0, rowCount - 1), c: clamp(c, 0, columnCount - 1) });
+  const rangeOf = () => ({
+    r1: Math.min(anchor.r, focus.r), r2: Math.max(anchor.r, focus.r),
+    c1: Math.min(anchor.c, focus.c), c2: Math.max(anchor.c, focus.c),
+  });
+  const contains = (range, r, c) => range && r >= range.r1 && r <= range.r2 && c >= range.c1 && c <= range.c2;
+  const single = (range) => range.r1 === range.r2 && range.c1 === range.c2;
+
+  function columnName(index) {
+    let label = '';
+    for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+      label = String.fromCharCode(65 + (n - 1) % 26) + label;
+    }
+    return label;
+  }
+
+  function cellName(r, c) {
+    return columnName(c) + (r + 1);
+  }
+
+  function forRange(range, visit) {
+    if (!range) return;
+    for (let r = range.r1; r <= range.r2; r++) {
+      for (let c = range.c1; c <= range.c2; c++) visit(r, c);
+    }
+  }
+
+  function headerButton(label, name) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'header-button';
+    button.tabIndex = -1;
+    button.textContent = label;
+    button.setAttribute('aria-label', name);
+    return button;
+  }
+
+  function renderGrid() {
+    const colgroup = document.createElement('colgroup');
+    const cornerColumn = document.createElement('col');
+    cornerColumn.style.width = 'var(--row-heading)';
+    colgroup.append(cornerColumn);
+    columns = widths.map((width) => {
+      const column = document.createElement('col');
+      column.style.width = `${width}px`;
+      colgroup.append(column);
+      return column;
+    });
+
+    const head = document.createElement('thead');
+    const heading = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.dataset.corner = '';
+    corner.append(headerButton('◢', 'すべてのセルを選択'));
+    heading.append(corner);
+    columnHeaders = columns.map((_, c) => {
+      const header = document.createElement('th');
+      header.scope = 'col';
+      header.dataset.column = c;
+      header.append(headerButton(columnName(c), `列 ${columnName(c)} を選択`));
+      const resize = document.createElement('span');
+      resize.className = 'resize-handle';
+      resize.dataset.resize = c;
+      resize.title = 'ドラッグで列幅を変更。ダブルクリックで自動調整';
+      header.append(resize);
+      heading.append(header);
+      return header;
+    });
+    head.append(heading);
+
+    const body = document.createElement('tbody');
+    rowHeaders = [];
+    cells = Array.from({ length: rowCount }, (_, r) => {
+      const row = document.createElement('tr');
+      const header = document.createElement('th');
+      header.scope = 'row';
+      header.dataset.row = r;
+      header.append(headerButton(String(r + 1), `行 ${r + 1} を選択`));
+      row.append(header);
+      rowHeaders.push(header);
+      const rowCells = columns.map((_, c) => {
+        const cell = document.createElement('td');
+        cell.dataset.cell = cellKey(r, c);
+        cell.classList.toggle('wrap-cell', wraps[c]);
+        const value = document.createElement('span');
+        value.className = 'cell-text';
+        value.textContent = valueAt(r, c);
+        cell.append(value);
+        row.append(cell);
+        return cell;
+      });
+      body.append(row);
+      return rowCells;
+    });
+    grid.replaceChildren(colgroup, head, body);
+    resizeGrid();
+    displayedRange = null;
+    displayedActive = null;
+    forRange(pendingCut?.range, (r, c) => cells[r][c].classList.add('is-cut'));
+    paintSelection();
+    byId('dimensions').textContent = `${rowCount} 行 × ${columnCount} 列`;
+  }
+
+  function resizeGrid() {
+    grid.style.width = `calc(var(--row-heading) + ${widths.reduce((sum, width) => sum + width, 0)}px)`;
+  }
+
+  function positionEditor() {
+    const bounds = cells[active.r][active.c].getBoundingClientRect();
+    const origin = surface.getBoundingClientRect();
+    Object.assign(editor.style, {
+      top: `${bounds.top - origin.top}px`, left: `${bounds.left - origin.left}px`,
+      width: `${bounds.width}px`, height: `${editing ? Math.max(bounds.height, 30) : bounds.height}px`,
+    });
+  }
+
+  function updateSelectionInfo(range = rangeOf()) {
+    const start = cellName(range.r1, range.c1);
+    const end = cellName(range.r2, range.c2);
+    byId('address').textContent = start === end ? start : `${start}:${end}`;
+    byId('cell-value').textContent = editing ? editor.value : valueAt(active.r, active.c);
+    editor.setAttribute('aria-label', `セル ${cellName(active.r, active.c)} の値`);
+    const selectedWidths = widths.slice(range.c1, range.c2 + 1);
+    widthInput.value = selectedWidths.every((width) => width === selectedWidths[0]) ? selectedWidths[0] : '';
+    widthInput.placeholder = '混在';
+    const selectedWraps = wraps.slice(range.c1, range.c2 + 1);
+    wrapButton.setAttribute('aria-pressed', selectedWraps.every(Boolean) ? 'true' :
+      selectedWraps.some(Boolean) ? 'mixed' : 'false');
+  }
+
+  function paintSelection() {
+    const next = rangeOf();
+    forRange(displayedRange, (r, c) => {
+      if (contains(next, r, c)) return;
+      cells[r][c].classList.remove('is-selected');
+      cells[r][c].removeAttribute('aria-selected');
+    });
+    forRange(next, (r, c) => {
+      if (contains(displayedRange, r, c)) return;
+      cells[r][c].classList.add('is-selected');
+      cells[r][c].setAttribute('aria-selected', 'true');
+    });
+    displayedActive?.classList.remove('is-active');
+    displayedActive = cells[active.r][active.c];
+    displayedActive.classList.add('is-active');
+    displayedRange = next;
+    columnHeaders.forEach((header, c) => header.classList.toggle('header-selected', c >= next.c1 && c <= next.c2));
+    rowHeaders.forEach((header, r) => header.classList.toggle('header-selected', r >= next.r1 && r <= next.r2));
+    positionEditor();
+    updateSelectionInfo(next);
+  }
+
+  function select(start, end = start, current = start, scrollTo = end) {
+    anchor = start;
+    focus = end;
+    active = current;
+    paintSelection();
+    if (scrollTo) cells[scrollTo.r][scrollTo.c].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function focusSheet() {
+    editor.focus({ preventScroll: true });
+  }
+
+  function setValue(r, c, text) {
+    const key = cellKey(r, c);
+    if (text === '') values.delete(key);
+    else values.set(key, text);
+    cells[r][c].firstElementChild.textContent = text;
+  }
+
+  function clearCut() {
+    if (!pendingCut) return;
+    forRange(pendingCut.range, (r, c) => cells[r][c].classList.remove('is-cut'));
+    pendingCut = null;
+    status.textContent = '';
+  }
+
+  function grow(rows, cols) {
+    const nextRows = Math.max(rowCount, rows);
+    const nextColumns = Math.max(columnCount, cols);
+    if (nextRows * nextColumns > MAX_CELLS) {
+      status.textContent = '表の上限は 50,000 セルです。';
+      return false;
+    }
+    if (nextRows === rowCount && nextColumns === columnCount) return true;
+    rowCount = nextRows;
+    columnCount = nextColumns;
+    while (widths.length < columnCount) {
+      widths.push(DEFAULT_WIDTH);
+      wraps.push(false);
+    }
+    renderGrid();
+    return true;
+  }
+
+  function beginEdit(existing = false) {
+    if (editing) return;
+    editing = true;
+    editor.classList.add('is-editing');
+    editor.wrap = wraps[active.c] ? 'soft' : 'off';
+    positionEditor();
+    if (existing) {
+      editor.value = valueAt(active.r, active.c);
+      editor.setSelectionRange(editor.value.length, editor.value.length);
+    }
+  }
+
+  function finishEdit(commit = true) {
+    if (!editing) return;
+    if (commit && editor.value !== valueAt(active.r, active.c)) {
+      clearCut();
+      setValue(active.r, active.c, editor.value);
+    }
+    editing = false;
+    editor.classList.remove('is-editing');
+    editor.value = '';
+    positionEditor();
+    updateSelectionInfo();
+  }
+
+  function dataEdge(start, dr, dc) {
+    const step = (point) => constrain({ r: point.r + dr, c: point.c + dc });
+    let next = step(start);
+    if (sameCell(next, start)) return start;
+    const contiguous = valueAt(start.r, start.c) !== '' && valueAt(next.r, next.c) !== '';
+    while (true) {
+      if (!contiguous && valueAt(next.r, next.c) !== '') return next;
+      const after = step(next);
+      if (sameCell(next, after) || (contiguous && valueAt(after.r, after.c) === '')) return next;
+      next = after;
+    }
+  }
+
+  function lastUsedCell() {
+    let lastRow = 0;
+    let lastColumn = 0;
+    for (const key of values.keys()) {
+      const [r, c] = key.split(',').map(Number);
+      lastRow = Math.max(lastRow, r);
+      lastColumn = Math.max(lastColumn, c);
+    }
+    return { r: lastRow, c: lastColumn };
+  }
+
+  function traverse(key, reverse) {
+    const horizontal = key === 'Tab';
+    const offset = reverse ? -1 : 1;
+    const range = rangeOf();
+    if (!single(range)) {
+      const height = range.r2 - range.r1 + 1;
+      const width = range.c2 - range.c1 + 1;
+      const row = active.r - range.r1;
+      const col = active.c - range.c1;
+      const index = horizontal ? row * width + col : col * height + row;
+      const nextIndex = (index + offset + width * height) % (width * height);
+      const next = horizontal ? { r: range.r1 + Math.floor(nextIndex / width), c: range.c1 + nextIndex % width } :
+        { r: range.r1 + nextIndex % height, c: range.c1 + Math.floor(nextIndex / height) };
+      select(anchor, focus, next, next);
+      return;
+    }
+
+    let next;
+    if (horizontal) {
+      tabStart ??= active.c;
+      next = { r: active.r, c: active.c + offset };
+    } else {
+      next = { r: active.r + offset, c: reverse ? active.c : (tabStart ?? active.c) };
+      tabStart = null;
+    }
+    if (next.r >= rowCount || next.c >= columnCount) grow(next.r + 1, next.c + 1);
+    select(constrain(next));
+  }
+
+  const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+  function handleKey(event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    const { key, shiftKey, altKey } = event;
+    const control = event.ctrlKey || event.metaKey;
+    if (control && key.toLowerCase() === 'p' && !altKey && !shiftKey) {
+      event.preventDefault();
+      void readClipboard();
+      return;
+    }
+    if (key === 'Escape') {
+      event.preventDefault();
+      if (editing) finishEdit(false);
+      else clearCut();
+      return;
+    }
+    if (key === 'F6' && !control && !altKey) {
+      event.preventDefault();
+      (shiftKey ? title : byId('export')).focus();
+      return;
+    }
+    if ((altKey && key !== 'Enter') || (control && (key === 'Tab' || key === 'Enter'))) return;
+    if (key === 'Enter' || key === 'Tab') {
+      event.preventDefault();
+      if (key === 'Enter' && altKey) {
+        beginEdit(true);
+        editor.setRangeText('\n', editor.selectionStart, editor.selectionEnd, 'end');
+        byId('cell-value').textContent = editor.value;
+      } else {
+        finishEdit();
+        traverse(key, shiftKey);
+      }
+      return;
+    }
+    if (editing) return;
+    if (key === 'F2') {
+      event.preventDefault();
+      beginEdit(true);
+      return;
+    }
+    if (key === 'Delete' || key === 'Backspace') {
+      event.preventDefault();
+      clearCut();
+      forRange(rangeOf(), (r, c) => setValue(r, c, ''));
+      positionEditor();
+      updateSelectionInfo();
+      return;
+    }
+    if (control && key.toLowerCase() === 'a') {
+      event.preventDefault();
+      selectAll();
+      return;
+    }
+    if ((control || shiftKey) && key === ' ') {
+      event.preventDefault();
+      if (control) selectColumn(active.c);
+      else selectRow(active.r);
+      return;
+    }
+    if (!Object.hasOwn(arrows, key) && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    tabStart = null;
+    const point = shiftKey ? focus : active;
+    let next;
+    if (key === 'Home') next = control ? firstCell : { r: point.r, c: 0 };
+    else if (key === 'End') next = control ? lastUsedCell() : { r: point.r, c: columnCount - 1 };
+    else {
+      const [dr, dc] = arrows[key];
+      next = control ? dataEdge(point, dr, dc) : constrain({ r: point.r + dr, c: point.c + dc });
+    }
+    if (shiftKey) select(anchor, next);
+    else select(next);
+  }
+
+  function quoteCell(text, delimiter) {
+    return text.includes(delimiter) || /[\n\r"]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+  }
+
+  function delimitedText(range, delimiter = '\t', lineBreak = '\n') {
+    const rows = [];
+    for (let r = range.r1; r <= range.r2; r++) {
+      const row = [];
+      for (let c = range.c1; c <= range.c2; c++) row.push(quoteCell(valueAt(r, c), delimiter));
+      if (r === range.r2 && r > range.r1 && row.length === 1 && row[0] === '') row[0] = '""';
+      rows.push(row.join(delimiter));
+    }
+    return rows.join(lineBreak);
+  }
+
+  function fromTsv(text) {
+    const result = [];
+    let row = [];
+    let value = '';
+    let quoted = false;
+    let fieldStart = true;
+    text = text.replace(/\r\n?/g, '\n');
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') {
+          value += char;
+          i++;
+        } else if (char === '"') quoted = false;
+        else value += char;
+      } else if (char === '"' && fieldStart) {
+        quoted = true;
+        fieldStart = false;
+      } else if (char === '\t' || char === '\n') {
+        row.push(value);
+        value = '';
+        fieldStart = true;
+        if (char === '\n') {
+          result.push(row);
+          row = [];
+        }
+      } else {
+        value += char;
+        fieldStart = false;
+      }
+    }
+    if (quoted) return text.replace(/\n$/, '').split('\n').map((line) => line.split('\t'));
+    if (row.length || !fieldStart || !text.endsWith('\n')) result.push([...row, value]);
+    return result;
+  }
+
+  function pasteCells(text, range = rangeOf()) {
+    const matrix = fromTsv(text);
+    const sourceRows = matrix.length;
+    const sourceColumns = matrix.reduce((max, row) => Math.max(max, row.length), 0);
+    const targetRows = range.r2 - range.r1 + 1;
+    const targetColumns = range.c2 - range.c1 + 1;
+    const repeat = targetRows % sourceRows === 0 && targetColumns % sourceColumns === 0;
+    const moving = pendingCut && pendingCut.text === text.replace(/\r\n?/g, '\n') &&
+      delimitedText(pendingCut.range) === pendingCut.text;
+    const r2 = range.r1 + (repeat && !moving ? targetRows : sourceRows) - 1;
+    const c2 = range.c1 + (repeat && !moving ? targetColumns : sourceColumns) - 1;
+    if (!grow(r2 + 1, c2 + 1)) return;
+    if (moving) forRange(pendingCut.range, (r, c) => setValue(r, c, ''));
+    clearCut();
+    forRange({ r1: range.r1, c1: range.c1, r2, c2 }, (r, c) => {
+      const row = matrix[(r - range.r1) % sourceRows];
+      setValue(r, c, row[(c - range.c1) % sourceColumns] ?? '');
+    });
+    tabStart = null;
+    const start = { r: range.r1, c: range.c1 };
+    select(start, { r: r2, c: c2 }, start, start);
+    focusSheet();
+    status.textContent = moving ? '選択範囲を移動しました。' : '貼り付けました。';
+  }
+
+  function recordCopy(mode, range, text) {
+    clearCut();
+    if (mode === 'cut') {
+      pendingCut = { range, text };
+      forRange(range, (r, c) => cells[r][c].classList.add('is-cut'));
+      status.textContent = '移動先を選んで貼り付けてください。';
+    } else status.textContent = 'コピーしました。';
+  }
+
+  function clipboardEvent(event) {
+    if (editing || !event.clipboardData) return;
+    event.preventDefault();
+    const range = rangeOf();
+    const text = delimitedText(range);
+    event.clipboardData.setData('text/plain', text);
+    recordCopy(event.type, range, text);
+  }
+
+  async function writeClipboard(mode) {
+    finishEdit();
+    const range = rangeOf();
+    const text = delimitedText(range);
+    focusSheet();
+    try {
+      await navigator.clipboard.writeText(text);
+      recordCopy(mode, range, text);
+    } catch {
+      if (!document.execCommand?.(mode)) {
+        status.textContent = mode === 'cut' ? 'Ctrl+X または ⌘X で切り取ってください。' :
+          'Ctrl+C または ⌘C でコピーしてください。';
+      }
+    }
+  }
+
+  async function readClipboard() {
+    if (pendingPaste) return;
+    const range = rangeOf();
+    const inEditor = editing;
+    const originalCell = active;
+    const apply = (text) => {
+      if (!inEditor) {
+        pasteCells(text, range);
+      } else if (editing && sameCell(active, originalCell)) {
+        editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
+        byId('cell-value').textContent = editor.value;
+      }
+    };
+    pendingPaste = { apply, inEditor };
+    let text;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      pasteText.value = '';
+      pasteDialog.returnValue = 'cancel';
+      pasteDialog.showModal();
+      pasteText.focus();
+      return;
+    }
+    pendingPaste = null;
+    apply(text);
+  }
+
+  function setColumnWidth(c, width) {
+    widths[c] = clamp(Math.round(width), MIN_WIDTH, MAX_WIDTH);
+    columns[c].style.width = `${widths[c]}px`;
+  }
+
+  function fitColumn(c) {
+    const contents = cells.map((_, r) => valueAt(r, c)).filter(Boolean);
+    let width = DEFAULT_WIDTH;
+    if (contents.length) {
+      const cell = cells[0][c];
+      const probe = document.createElement('span');
+      probe.className = 'column-width-probe';
+      probe.textContent = contents.join('\n');
+      cell.append(probe);
+      const style = getComputedStyle(cell);
+      const spacing = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+        .reduce((total, property) => total + (parseFloat(style[property]) || 0), 0);
+      width = Math.ceil(probe.getBoundingClientRect().width + spacing);
+      probe.remove();
+    }
+    setColumnWidth(c, width);
+    resizeGrid();
+    positionEditor();
+    updateSelectionInfo();
+  }
+
+  function selectAll() {
+    tabStart = null;
+    select(firstCell, { r: rowCount - 1, c: columnCount - 1 }, firstCell, null);
+  }
+
+  function selectColumn(c) {
+    tabStart = null;
+    select({ r: 0, c }, { r: rowCount - 1, c }, { r: active.r, c }, null);
+  }
+
+  function selectRow(r) {
+    tabStart = null;
+    select({ r, c: 0 }, { r, c: columnCount - 1 }, { r, c: active.c }, null);
+  }
+
+  function pointAt(element) {
+    const data = element?.closest('[data-cell]')?.dataset.cell;
+    if (!data) return null;
+    const [r, c] = data.split(',').map(Number);
+    return { r, c };
+  }
+
+  viewport.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target === editor) return;
+    const handle = event.target.closest('[data-resize]');
+    const point = pointAt(event.target);
+    if (!handle && !point) return;
+    event.preventDefault();
+    finishEdit();
+    tabStart = null;
+    if (handle) {
+      const c = Number(handle.dataset.resize);
+      drag = { pointer: event.pointerId, c, x: event.clientX, width: widths[c] };
+    } else {
+      if (event.shiftKey) select(anchor, point, anchor, null);
+      else select(point, point, point, null);
+      drag = { pointer: event.pointerId };
+    }
+    focusSheet();
+  });
+
+  function extendDrag() {
+    dragFrame = 0;
+    if (!drag) return;
+    const box = viewport.getBoundingClientRect();
+    const left = box.left + rowHeaders[0].getBoundingClientRect().width + 1;
+    const top = box.top + columnHeaders[0].getBoundingClientRect().height + 1;
+    const right = box.left + viewport.clientWidth - 1;
+    const bottom = box.top + viewport.clientHeight - 1;
+    const x = clamp(drag.x, left, right);
+    const y = clamp(drag.y, top, bottom);
+    const dx = clamp((drag.x - x) * .22, -24, 24);
+    const dy = clamp((drag.y - y) * .22, -24, 24);
+    const scrollTop = viewport.scrollTop;
+    const scrollLeft = viewport.scrollLeft;
+    if (dx || dy) viewport.scrollBy(dx, dy);
+    const point = pointAt(document.elementFromPoint(x, y));
+    if (point && !sameCell(point, focus)) select(anchor, point, active, null);
+    if (viewport.scrollTop !== scrollTop || viewport.scrollLeft !== scrollLeft) {
+      dragFrame = requestAnimationFrame(extendDrag);
+    }
+  }
+
+  function stopDrag() {
+    drag = null;
+    if (dragFrame) cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
+  }
+
+  window.addEventListener('pointermove', (event) => {
+    if (drag?.pointer !== event.pointerId) return;
+    if (drag.c !== undefined) {
+      setColumnWidth(drag.c, drag.width + event.clientX - drag.x);
+      resizeGrid();
+      positionEditor();
+      updateSelectionInfo();
+      return;
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (!dragFrame) extendDrag();
+  });
+
+  for (const name of ['pointerup', 'pointercancel']) {
+    window.addEventListener(name, (event) => {
+      if (drag?.pointer === event.pointerId) stopDrag();
+    });
+  }
+  window.addEventListener('blur', stopDrag);
+
+  grid.addEventListener('click', (event) => {
+    const header = event.target.closest('th');
+    if (!header || event.target.closest('[data-resize]')) return;
+    finishEdit();
+    if (header.hasAttribute('data-corner')) selectAll();
+    else if (header.hasAttribute('data-column')) selectColumn(Number(header.dataset.column));
+    else if (header.hasAttribute('data-row')) selectRow(Number(header.dataset.row));
+    focusSheet();
+  });
+
+  grid.addEventListener('dblclick', (event) => {
+    const handle = event.target.closest('[data-resize]');
+    if (handle) {
+      finishEdit();
+      stopDrag();
+      fitColumn(Number(handle.dataset.resize));
+      return;
+    }
+    const point = pointAt(event.target);
+    if (!point) return;
+    select(point);
+    focusSheet();
+    beginEdit(true);
+  });
+
+  editor.addEventListener('keydown', handleKey);
+  editor.addEventListener('beforeinput', (event) => {
+    if (event.inputType?.startsWith('insert') && event.inputType !== 'insertFromPaste') beginEdit();
+  });
+  editor.addEventListener('compositionstart', () => beginEdit());
+  editor.addEventListener('input', () => {
+    if (editor.value) beginEdit();
+    byId('cell-value').textContent = editor.value;
+  });
+  editor.addEventListener('blur', () => {
+    if (!pendingPaste?.inEditor) finishEdit();
+  });
+  editor.addEventListener('copy', clipboardEvent);
+  editor.addEventListener('cut', clipboardEvent);
+  editor.addEventListener('paste', (event) => {
+    if (editing || !Array.from(event.clipboardData?.types ?? []).includes('text/plain')) return;
+    event.preventDefault();
+    pasteCells(event.clipboardData.getData('text/plain'));
+  });
+  pasteDialog.addEventListener('close', () => {
+    const request = pendingPaste;
+    pendingPaste = null;
+    if (pasteDialog.returnValue === 'paste') request?.apply(pasteText.value);
+    focusSheet();
+  });
+
+  byId('copy').addEventListener('click', () => void writeClipboard('copy'));
+  byId('cut').addEventListener('click', () => void writeClipboard('cut'));
+  byId('paste').addEventListener('click', () => void readClipboard());
+  byId('add-rows').addEventListener('click', () => {
+    grow(rowCount + 20, columnCount);
+    focusSheet();
+  });
+  byId('add-columns').addEventListener('click', () => {
+    grow(rowCount, columnCount + 4);
+    focusSheet();
+  });
+  wrapButton.addEventListener('click', () => {
+    const { c1, c2 } = rangeOf();
+    const wrap = wrapButton.getAttribute('aria-pressed') !== 'true';
+    for (let c = c1; c <= c2; c++) {
+      wraps[c] = wrap;
+      for (const row of cells) row[c].classList.toggle('wrap-cell', wrap);
+    }
+    positionEditor();
+    updateSelectionInfo();
+    focusSheet();
+  });
+  widthInput.addEventListener('change', () => {
+    const width = Number(widthInput.value);
+    if (widthInput.value !== '' && Number.isFinite(width)) {
+      const { c1, c2 } = rangeOf();
+      for (let c = c1; c <= c2; c++) setColumnWidth(c, width);
+      resizeGrid();
+      positionEditor();
+    }
+    updateSelectionInfo();
+  });
+  widthInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      focusSheet();
+    }
+  });
+
+  function tableTitle() {
+    return title.value.trim() || DEFAULT_TITLE;
+  }
+
+  function download(content, type, extension) {
+    const file = new Blob([content], { type });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    const safeName = tableTitle().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/^[. ]+|[. ]+$/g, '');
+    const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(safeName);
+    link.download = (reserved ? '表-' + safeName : (safeName || DEFAULT_TITLE)) + '.' + extension;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
+  function exportHtml() {
+    finishEdit();
+    const snapshot = exportTemplate.cloneNode(true);
+    const name = tableTitle();
+    snapshot.querySelector('title').textContent = name;
+    snapshot.querySelector('#sheet-title').setAttribute('value', name);
+    const data = { title: name, rows: rowCount, columns: columnCount, widths, wraps, values: Array.from(values) };
+    snapshot.querySelector('#sheet-data').textContent = JSON.stringify(data).replaceAll('<', '\\u003c');
+    download('<!doctype html>\n' + snapshot.outerHTML, 'text/html;charset=utf-8', 'html');
+    status.textContent = '編集できる HTML を保存しました。';
+  }
+
+  function exportDelimited(format) {
+    finishEdit();
+    const csv = format === 'csv';
+    const { r, c } = lastUsedCell();
+    const range = { r1: 0, c1: 0, r2: r, c2: c };
+    const text = values.size ? delimitedText(range, csv ? ',' : '\t', csv ? '\r\n' : '\n') : '';
+    if (csv) download('\uFEFF' + text, 'text/csv;charset=utf-8', format);
+    else download(text, 'text/tab-separated-values;charset=utf-8', format);
+    status.textContent = `${format.toUpperCase()} を保存しました。`;
+  }
+
+  title.value = saved.title || DEFAULT_TITLE;
+  document.title = tableTitle();
+  title.addEventListener('input', () => { document.title = tableTitle(); });
+  byId('export').addEventListener('click', exportHtml);
+  byId('export-csv').addEventListener('click', () => exportDelimited('csv'));
+  byId('export-tsv').addEventListener('click', () => exportDelimited('tsv'));
+  renderGrid();
+})();
+</script>
+</body>
+</html>

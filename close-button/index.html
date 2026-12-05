@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>閉じるボタン · Small Tools</title>
+  <style>
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f4f6f3, #151915);
+  --surface: light-dark(#fff, #202720);
+  --text: light-dark(#1b241d, #edf4ed);
+  --muted: light-dark(#4d6051, #b4c6b6);
+  --border: light-dark(#cdd9cd, #445547);
+  --accent: light-dark(#176146, #9ae0bd);
+  --accent-text: light-dark(#fff, #102a20);
+  font-family: system-ui, sans-serif;
+  line-height: 1.65;
+  background: var(--background);
+  color: var(--text);
+}
+
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 8vw, 5rem) clamp(1.125rem, 5vw, 2.5rem) 3rem;
+}
+
+nav { margin-bottom: 2.5rem; font-weight: 650; }
+.intro { margin-bottom: 2rem; }
+h1 { margin: 0; font-size: clamp(1.85rem, 6vw, 3.1rem); line-height: 1.15; letter-spacing: -.035em; }
+h2 { margin: 0; font-size: 1.2rem; }
+p { margin: .65rem 0 0; }
+.intro p, .note { color: var(--muted); }
+
+.panel, .tool {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: .875rem;
+  background: var(--surface);
+}
+
+.tool {
+  display: grid;
+  gap: .25rem;
+}
+
+.tool + .tool { margin-top: .75rem; }
+.tool h2 { font-size: 1.3rem; }
+.tool-description, .tool-updated { margin: 0; color: var(--muted); }
+.tool-updated { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-top: .65rem;
+}
+
+.bookmarklet {
+  display: inline-block;
+  margin: 1rem 0;
+  padding: .55rem 1rem;
+  border-radius: .5rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: grab;
+}
+
+.bookmarklet:active { cursor: grabbing; }
+.tool-actions .bookmarklet { margin: 0; }
+summary { cursor: pointer; color: var(--accent); }
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .65rem;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  font: .875rem ui-monospace, monospace;
+}
+
+.usage { margin: 2rem 0 0; }
+ol { margin: .65rem 0; padding-inline-start: 1.5rem; }
+li + li { margin-top: .35rem; }
+</style>
+</head>
+<body>
+  <main class="page">
+    <nav aria-label="サイト内ナビゲーション"><a href="../index.html">Small Tools</a></nav>
+    <header class="intro">
+      <h1>閉じるボタン</h1>
+      <p>ページ上の × を一度選ぶと、次からブックマークで閉じられます。</p>
+    </header>
+    <section class="panel" aria-labelledby="install-heading">
+      <h2 id="install-heading">インストール</h2>
+      <p>次のリンクをブラウザのブックマークバーにドラッグしてください。</p>
+      <a class="bookmarklet" id="bookmarklet" href="javascript:(()%20%3D%3E%20%7B%0A%20%20%27use%20strict%27%3B%0A%0A%20%20const%20storageKey%20%3D%20%27small-tools.close-button.selector.v1%27%3B%0A%20%20const%20modeId%20%3D%20%27small-tools-close-button-registration%27%3B%0A%20%20const%20cancelEvent%20%3D%20%27small-tools-close-button-cancel%27%3B%0A%20%20const%20controlSelector%20%3D%20%27button%2C%20%5Brole%3D%22button%22%5D%2C%20a%5Bhref%5D%2C%20input%5Btype%3D%22button%22%5D%2C%20input%5Btype%3D%22image%22%5D%2C%20input%5Btype%3D%22submit%22%5D%2C%20%5Bonclick%5D%27%3B%0A%0A%20%20function%20notice(text%2C%20temporary%20%3D%20false)%20%7B%0A%20%20%20%20const%20host%20%3D%20document.createElement(%27div%27)%3B%0A%20%20%20%20Object.assign(host.style%2C%20%7B%0A%20%20%20%20%20%20position%3A%20%27fixed%27%2C%20inset%3A%20%27auto%201rem%201rem%20auto%27%2C%20zIndex%3A%20%272147483647%27%2C%20pointerEvents%3A%20%27none%27%2C%0A%20%20%20%20%20%20maxWidth%3A%20%27min(24rem%2C%20calc(100vw%20-%202rem))%27%2C%0A%20%20%20%20%7D)%3B%0A%20%20%20%20const%20shadow%20%3D%20host.attachShadow(%7B%20mode%3A%20%27open%27%20%7D)%3B%0A%20%20%20%20const%20label%20%3D%20document.createElement(%27div%27)%3B%0A%20%20%20%20label.setAttribute(%27role%27%2C%20%27status%27)%3B%0A%20%20%20%20label.textContent%20%3D%20text%3B%0A%20%20%20%20Object.assign(label.style%2C%20%7B%0A%20%20%20%20%20%20colorScheme%3A%20%27light%20dark%27%2C%20background%3A%20%27Canvas%27%2C%20color%3A%20%27CanvasText%27%2C%20border%3A%20%271px%20solid%20GrayText%27%2C%0A%20%20%20%20%20%20borderRadius%3A%20%27.5rem%27%2C%20padding%3A%20%27.65rem%20.9rem%27%2C%20font%3A%20%271rem%2F1.5%20system-ui%2C%20sans-serif%27%2C%0A%20%20%20%20%20%20boxShadow%3A%20%270%204px%2018px%20%230003%27%2C%0A%20%20%20%20%7D)%3B%0A%20%20%20%20shadow.append(label)%3B%0A%20%20%20%20(document.body%20%7C%7C%20document.documentElement).append(host)%3B%0A%20%20%20%20if%20(temporary)%20setTimeout(()%20%3D%3E%20host.remove()%2C%203500)%3B%0A%20%20%20%20return%20host%3B%0A%20%20%7D%0A%0A%20%20function%20isOnScreen(element)%20%7B%0A%20%20%20%20if%20(element.matches(%27%3Adisabled%27)%20%7C%7C%20element.closest(%27%5Bhidden%5D%2C%20%5Binert%5D%2C%20%5Baria-disabled%3D%22true%22%5D%27))%20return%20false%3B%0A%20%20%20%20const%20style%20%3D%20getComputedStyle(element)%3B%0A%20%20%20%20if%20(style.visibility%20!%3D%3D%20%27visible%27%20%7C%7C%20style.pointerEvents%20%3D%3D%3D%20%27none%27)%20return%20false%3B%0A%20%20%20%20if%20(element.checkVisibility%20%26%26%20!element.checkVisibility(%7B%20opacityProperty%3A%20true%20%7D))%20return%20false%3B%0A%0A%20%20%20%20const%20rect%20%3D%20element.getBoundingClientRect()%3B%0A%20%20%20%20const%20left%20%3D%20Math.max(0%2C%20rect.left)%3B%0A%20%20%20%20const%20top%20%3D%20Math.max(0%2C%20rect.top)%3B%0A%20%20%20%20const%20right%20%3D%20Math.min(innerWidth%2C%20rect.right)%3B%0A%20%20%20%20const%20bottom%20%3D%20Math.min(innerHeight%2C%20rect.bottom)%3B%0A%20%20%20%20return%20right%20%3E%20left%20%26%26%20bottom%20%3E%20top%20%26%26%0A%20%20%20%20%20%20element.contains(document.elementFromPoint((left%20%2B%20right)%20%2F%202%2C%20(top%20%2B%20bottom)%20%2F%202))%3B%0A%20%20%7D%0A%0A%20%20function%20uniqueTarget(selector)%20%7B%0A%20%20%20%20if%20(!selector)%20return%20null%3B%0A%20%20%20%20let%20elements%3B%0A%20%20%20%20try%20%7B%0A%20%20%20%20%20%20elements%20%3D%20document.querySelectorAll(selector)%3B%0A%20%20%20%20%7D%20catch%20%7B%0A%20%20%20%20%20%20return%20null%3B%0A%20%20%20%20%7D%0A%20%20%20%20let%20match%20%3D%20null%3B%0A%20%20%20%20for%20(const%20element%20of%20elements)%20%7B%0A%20%20%20%20%20%20if%20(!isOnScreen(element))%20continue%3B%0A%20%20%20%20%20%20if%20(match)%20return%20null%3B%0A%20%20%20%20%20%20match%20%3D%20element%3B%0A%20%20%20%20%7D%0A%20%20%20%20return%20match%3B%0A%20%20%7D%0A%0A%20%20function%20identifiers(element)%20%7B%0A%20%20%20%20const%20tag%20%3D%20CSS.escape(element.localName)%3B%0A%20%20%20%20const%20choices%20%3D%20%5B%5D%3B%0A%20%20%20%20if%20(element.id)%20choices.push(%60%24%7Btag%7D%23%24%7BCSS.escape(element.id)%7D%60)%3B%0A%20%20%20%20for%20(const%20name%20of%20%5B%27data-testid%27%2C%20%27aria-label%27%2C%20%27title%27%5D)%20%7B%0A%20%20%20%20%20%20const%20value%20%3D%20element.getAttribute(name)%3B%0A%20%20%20%20%20%20if%20(value)%20choices.push(%60%24%7Btag%7D%5B%24%7Bname%7D%3D%22%24%7BCSS.escape(value)%7D%22%5D%60)%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(element.classList.length)%20%7B%0A%20%20%20%20%20%20choices.push(tag%20%2B%20Array.from(element.classList%2C%20(name)%20%3D%3E%20%60.%24%7BCSS.escape(name)%7D%60).join(%27%27))%3B%0A%20%20%20%20%7D%0A%20%20%20%20return%20choices%3B%0A%20%20%7D%0A%0A%20%20function%20selectorFor(element)%20%7B%0A%20%20%20%20const%20choices%20%3D%20identifiers(element)%3B%0A%20%20%20%20const%20isUnique%20%3D%20(selector)%20%3D%3E%20uniqueTarget(selector)%20%3D%3D%3D%20element%3B%0A%20%20%20%20const%20own%20%3D%20choices.find(isUnique)%3B%0A%20%20%20%20if%20(own)%20return%20own%3B%0A%0A%20%20%20%20const%20relative%20%3D%20choices.length%20%3F%20choices%20%3A%20%5BCSS.escape(element.localName)%5D%3B%0A%20%20%20%20for%20(let%20parent%20%3D%20element.parentElement%3B%20parent%20%26%26%20parent%20!%3D%3D%20document.body%3B%20parent%20%3D%20parent.parentElement)%20%7B%0A%20%20%20%20%20%20for%20(const%20prefix%20of%20identifiers(parent))%20%7B%0A%20%20%20%20%20%20%20%20const%20scoped%20%3D%20relative.map((suffix)%20%3D%3E%20%60%24%7Bprefix%7D%20%24%7Bsuffix%7D%60).find(isUnique)%3B%0A%20%20%20%20%20%20%20%20if%20(scoped)%20return%20scoped%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%20%20return%20null%3B%0A%20%20%7D%0A%0A%20%20function%20register(storage)%20%7B%0A%20%20%20%20const%20banner%20%3D%20notice(%27%E7%99%BB%E9%8C%B2%E3%83%A2%E3%83%BC%E3%83%89%E3%80%82%E9%96%89%E3%81%98%E3%81%9F%E3%81%84%20%C3%97%20%E3%82%92%E3%82%AF%E3%83%AA%E3%83%83%E3%82%AF%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82Esc%20%E3%81%A7%E4%B8%AD%E6%AD%A2%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%99%E3%80%82%27)%3B%0A%20%20%20%20banner.id%20%3D%20modeId%3B%0A%0A%20%20%20%20function%20stop()%20%7B%0A%20%20%20%20%20%20window.removeEventListener(%27click%27%2C%20learn%2C%20true)%3B%0A%20%20%20%20%20%20window.removeEventListener(%27keydown%27%2C%20onKey%2C%20true)%3B%0A%20%20%20%20%20%20banner.remove()%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20function%20onKey(event)%20%7B%0A%20%20%20%20%20%20if%20(event.key%20!%3D%3D%20%27Escape%27)%20return%3B%0A%20%20%20%20%20%20event.preventDefault()%3B%0A%20%20%20%20%20%20event.stopImmediatePropagation()%3B%0A%20%20%20%20%20%20stop()%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20function%20learn(event)%20%7B%0A%20%20%20%20%20%20if%20(!event.isTrusted)%20return%3B%0A%20%20%20%20%20%20const%20origin%20%3D%20event.composedPath()%5B0%5D%3B%0A%20%20%20%20%20%20if%20(!(origin%20instanceof%20Element))%20return%3B%0A%20%20%20%20%20%20const%20element%20%3D%20origin.getRootNode()%20%3D%3D%3D%20document%20%26%26%20(origin.closest(controlSelector)%20%7C%7C%0A%20%20%20%20%20%20%20%20origin.closest(%27svg%27)%20%7C%7C%20origin.closest(%27%5Bclass%5D%2C%20%5Bid%5D%2C%20%5Bdata-testid%5D%2C%20%5Baria-label%5D%2C%20%5Btitle%5D%27))%3B%0A%20%20%20%20%20%20const%20selector%20%3D%20element%20%26%26%20element%20!%3D%3D%20document.body%20%26%26%20element%20!%3D%3D%20document.documentElement%20%26%26%20selectorFor(element)%3B%0A%20%20%20%20%20%20stop()%3B%0A%20%20%20%20%20%20if%20(!selector)%20%7B%0A%20%20%20%20%20%20%20%20notice(%27%E3%83%9C%E3%82%BF%E3%83%B3%E3%82%92%E8%AD%98%E5%88%A5%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%E3%83%96%E3%83%83%E3%82%AF%E3%83%9E%E3%83%BC%E3%82%AF%E3%82%92%E5%AE%9F%E8%A1%8C%E3%81%97%E3%81%A6%E9%81%B8%E3%81%B3%E7%9B%B4%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%27%2C%20true)%3B%0A%20%20%20%20%20%20%20%20return%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20try%20%7B%0A%20%20%20%20%20%20%20%20storage.setItem(storageKey%2C%20selector)%3B%0A%20%20%20%20%20%20%20%20notice(%27%E9%96%89%E3%81%98%E3%82%8B%E3%83%9C%E3%82%BF%E3%83%B3%E3%82%92%E7%99%BB%E9%8C%B2%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%27%2C%20true)%3B%0A%20%20%20%20%20%20%7D%20catch%20%7B%0A%20%20%20%20%20%20%20%20notice(%27%E3%81%93%E3%81%AE%E3%83%9A%E3%83%BC%E3%82%B8%E3%81%A7%E3%81%AF%E7%99%BB%E9%8C%B2%E6%83%85%E5%A0%B1%E3%82%92%E4%BF%9D%E5%AD%98%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%27%2C%20true)%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20banner.addEventListener(cancelEvent%2C%20stop%2C%20%7B%20once%3A%20true%20%7D)%3B%0A%20%20%20%20window.addEventListener(%27click%27%2C%20learn%2C%20true)%3B%0A%20%20%20%20window.addEventListener(%27keydown%27%2C%20onKey%2C%20true)%3B%0A%20%20%7D%0A%0A%20%20const%20current%20%3D%20document.getElementById(modeId)%3B%0A%20%20if%20(current)%20%7B%0A%20%20%20%20current.dispatchEvent(new%20Event(cancelEvent))%3B%0A%20%20%20%20return%3B%0A%20%20%7D%0A%0A%20%20let%20storage%3B%0A%20%20let%20selector%3B%0A%20%20try%20%7B%0A%20%20%20%20storage%20%3D%20window.localStorage%3B%0A%20%20%20%20selector%20%3D%20storage.getItem(storageKey)%3B%0A%20%20%7D%20catch%20%7B%0A%20%20%20%20notice(%27%E3%81%93%E3%81%AE%E3%83%9A%E3%83%BC%E3%82%B8%E3%81%AE%20localStorage%20%E3%82%92%E5%88%A9%E7%94%A8%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%80%82%27%2C%20true)%3B%0A%20%20%20%20return%3B%0A%20%20%7D%0A%0A%20%20const%20button%20%3D%20uniqueTarget(selector)%3B%0A%20%20if%20(!button)%20%7B%0A%20%20%20%20register(storage)%3B%0A%20%20%20%20return%3B%0A%20%20%7D%0A%20%20if%20(typeof%20button.click%20%3D%3D%3D%20%27function%27)%20button.click()%3B%0A%20%20else%20button.dispatchEvent(new%20MouseEvent(%27click%27%2C%20%7B%20bubbles%3A%20true%2C%20cancelable%3A%20true%2C%20composed%3A%20true%2C%20view%3A%20window%20%7D))%3B%0A%7D)()%3B" draggable="true">閉じるボタン</a>
+      <details>
+        <summary>手動で登録する</summary>
+        <p>下のコードをすべて選択してコピーし、新規ブックマークの URL 欄に貼り付けてください。</p>
+        <textarea id="bookmarklet-code" aria-label="ブックマークレットの URL" readonly rows="3" spellcheck="false"></textarea>
+      </details>
+    </section>
+    <script>
+      const bookmarklet = document.getElementById('bookmarklet');
+      const code = document.getElementById('bookmarklet-code');
+      code.value = bookmarklet.getAttribute('href');
+      code.addEventListener('focus', () => code.select());
+      bookmarklet.addEventListener('click', (event) => {
+        event.preventDefault();
+        code.closest('details').open = true;
+        code.focus();
+      });
+    </script>
+    <section class="usage" aria-labelledby="usage-heading">
+      <h2 id="usage-heading">使い方</h2>
+      <ol>
+        <li>対象ページでブックマークを実行します。</li>
+        <li>登録モードの案内が出たら、閉じたい × を普段どおりにクリックします。Esc で中止できます。</li>
+        <li>次から、一致するボタンが画面上に1つあれば自動でクリックします。対象が見つからないか、複数あるときは登録モードになります。</li>
+      </ol>
+      <p class="note">登録はオリジンごとに1件です。クラス名などの識別情報を、そのページの localStorage に保存します。</p>
+    </section>
+  </main>
+</body>
+</html>

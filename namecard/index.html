@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8fafc"><title>meishi</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<main>
+<div id="workspace">
+<nav aria-label="画面切り替え"><span class="app-brand"><span class="card-icon" aria-hidden="true">▤</span>meishi</span><button data-tab="library" class="active">一覧 <span id="count">0</span></button><button data-tab="scan">撮影</button><details class="app-menu"><summary>メニュー</summary><span class="local-tools"><button id="export-all" type="button">エクスポート</button><button id="import-open" type="button">インポート</button><input id="import-card" type="file" accept="application/zip,.zip,application/json,.json,.jsonl" hidden><button id="api-settings" type="button">AI設定［未］</button></span></details></nav>
+<section id="scan" class="tab" hidden>
+<div class="capture-workspace">
+  <div class="camera-stage" id="camera-stage">
+    <div class="viewfinder" id="viewfinder" data-mirrored="true">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="back-wait" class="capture-complete back-wait" hidden role="status"><strong>表を保存しました</strong><p id="back-wait-message">一度、名刺を画面の外へ</p><small>裏がなければ「裏をスキップ」</small></div>
+      <div id="capture-complete" class="capture-complete" hidden role="status"><span class="complete-check">✓</span><strong>取り込み済み</strong><p>名刺を取り除いてください</p><small>画面が明るくなったら、次の名刺へ</small></div>
+      <div id="camera-placeholder"><button id="start" class="primary">カメラを開始</button></div>
+      <div id="capture-cycle" class="capture-cycle" hidden role="img" aria-label="表待ち">
+        <div class="cycle-track"></div><div id="cycle-orbit" class="cycle-orbit"><i></i></div>
+        <span class="cycle-step step-0">表待</span><span class="cycle-step step-1">表完了</span>
+        <span class="cycle-step step-2">裏待</span><span class="cycle-step step-3">裏完了</span>
+      </div>
+      <div class="capture-status camera-message" id="capture-status" data-state="waiting" role="status" aria-live="polite" hidden>
+        <strong id="capture-badge" class="sr-only">表 · 未保存</strong>
+        <p id="instruction">名刺の表を置いてください</p><p id="quality">カメラを開始してください</p>
+        <div class="progress"><div id="stability"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="camera-actions" id="camera-actions">
+    <button id="manual" class="primary" disabled>枠内を撮影</button>
+    <button id="guide-orientation" type="button" hidden>枠：横</button>
+    <button id="skip" hidden>裏をスキップ</button>
+    <button id="next" class="primary" hidden>次へ</button>
+    <button id="mirror-preview" type="button" aria-pressed="true" hidden>左右反転</button>
+    <button id="stop" hidden>停止</button>
+  </div>
+  <button id="undo-capture" class="undo-capture" hidden>直前の撮影を取り消す</button>
+  <details class="capture-options" id="capture-options"><summary>設定・画像取り込み</summary>
+    <label class="file-button">画像ファイルを選ぶ<input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <label class="check"><input id="single" type="checkbox"> 片面だけで保存</label>
+    <label class="check"><input id="auto" type="checkbox" checked> 品質OKになったら自動撮影</label>
+    <label class="check"><input id="auto-next" type="checkbox" checked> 名刺を取り除いたら次へ</label>
+    <div id="pending" hidden><img id="front-thumb" alt="保存済みの表"><p>表は保存済みです。裏を撮影するか、スキップしてください。</p></div>
+    <span id="engine" class="muted small"></span>
+  </details>
+</div>
+</section>
+<section id="library" class="tab" aria-label="名刺一覧">
+  <div class="library-heading">
+    <div id="library-status" role="status"></div>
+  </div>
+  <div class="search-row"><input id="search" type="search" placeholder="名刺を検索" aria-label="名刺検索">
+    <select id="tag-filter" aria-label="タグで絞り込み"><option value="">すべてのタグ</option></select>
+    <label class="check"><input id="single-only" type="checkbox">片面のみ</label>
+    
+  </div>
+  <details class="library-options"><summary>絞り込み</summary><div class="filter-slot"></div>
+  <div class="library-toolbar">
+    <div class="view-switch" role="group" aria-label="表示形式"><button id="view-list" type="button" aria-pressed="false">リスト</button><button id="view-tile" type="button" aria-pressed="true">タイル</button></div>
+    <label>並び順 <select id="library-sort"><option value="reading">読み取り順（ID）</option><option value="name">名前順</option><option value="company">会社順</option><option value="email">メール順</option></select></label>
+  </div>
+  <details class="column-picker"><summary>表示項目</summary><div id="column-options"></div></details>
+  </details>
+  <div id="cards" class="cards"></div><button id="more" hidden>さらに表示</button></section>
+
+</div>
+</main>
+<dialog id="image-zoom" aria-label="名刺画像の拡大"><div class="dialog-head"><button id="zoom-scale">原寸表示</button><button id="zoom-close">閉じる</button></div><div class="zoom-scroll"><img id="zoom-image" alt=""></div></dialog>
+<dialog id="editor">
+  <div class="dialog-head"><h2>名刺を確認</h2><div><button class="primary" type="submit" form="edit-form">保存</button><button id="reextract-editor" type="button">再読み込み</button><button id="close-editor" aria-label="閉じる">✕</button></div></div>
+  <div class="editor-layout">
+    <div class="editor-reference">
+      <div class="side-reference"><div><div id="review-images"></div></div><details class="ocr-panel"><summary>簡易OCR</summary><textarea id="raw" aria-label="選択中の面の簡易OCR" placeholder="結果はこの画面でのみ参照できます" spellcheck="false" maxlength="100000"></textarea><button id="reset-ocr" type="button">リセット</button></details></div>
+      <div id="review-warnings"></div><p id="extraction-engine" class="muted small"></p><p id="reextract-status" role="status"></p>
+    </div>
+    <form id="edit-form"><label>タグ <input id="edit-tags" type="text" placeholder="展示会、取引先（読点・カンマ区切り）"></label><div id="fields"><label class="compare-toggle"><input id="compare-auto" type="checkbox">自動読み取り結果と比較</label><table class="field-table"><thead><tr><th scope="col">項目</th><th scope="col">値（編集）</th><th scope="col" class="auto-column">自動読み取り</th></tr></thead><tbody id="field-rows"></tbody></table></div><label class="check"><input id="verified" type="checkbox"> 確認済みにする</label></form>
+  </div>
+</dialog>
+
+<dialog id="settings-dialog">
+<form id="settings-form"><div class="dialog-head"><h2>AI接続設定</h2><button id="settings-close" type="button">閉じる</button></div>
+<p>読み取り時に切り抜いた名刺画像をブラウザから選択した接続先へ直接送信します。AI未設定でも撮影・保存・編集できます。</p>
+<label>接続先<select id="ai-provider"><option value="bedrock">Amazon Bedrock</option><option value="claude">Claude API</option></select></label>
+<label id="bedrock-settings">Bedrockエンドポイント<input id="api-endpoint" type="url" autocomplete="off" spellcheck="false"></label>
+<label><span id="api-token-label">Bedrock APIトークン</span><input id="api-token" type="password" autocomplete="off" spellcheck="false" maxlength="32000"></label>
+<label id="clear-token-option" class="check" hidden><input id="clear-token" type="checkbox">使用中のトークンを解除</label>
+<p id="token-note" class="muted"></p>
+<p id="fixed-model" class="muted"></p><p id="settings-status" role="status"></p>
+<label class="check"><input id="process-pending" type="checkbox">未処理の読み取り処理を実行</label>
+<div class="settings-actions"><button id="settings-save" type="submit" class="primary">保存</button><button id="settings-skip" type="button" hidden>あとで設定</button></div></form>
+</dialog>
+<div id="toast" role="status" hidden></div><script src="./vendor/tesseract/tesseract.min.js"></script><script src="./vendor/jszip.min.js"></script><script type="module" src="./app.js"></script>
+</body></html>

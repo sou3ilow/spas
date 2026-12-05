@@ -1,0 +1,22 @@
+This distribution includes:
+
+OpenCV.js 4.10.0 (Apache-2.0)
+https://github.com/opencv/opencv
+License: vendor/OPENCV-LICENSE
+
+Tesseract.js 6.0.1 (Apache-2.0)
+https://github.com/naptha/tesseract.js
+License: vendor/tesseract/LICENSE
+Bundled third-party notices: vendor/tesseract/*.LICENSE.txt
+
+tesseract.js-core 6.0.0 (Apache-2.0)
+https://github.com/naptha/tesseract.js-core
+License: vendor/tesseract/CORE-LICENSE
+
+tessdata_fast Japanese, English, and vertical Japanese models (Apache-2.0)
+https://github.com/tesseract-ocr/tessdata_fast
+Apache-2.0 license text is included in vendor/tesseract/CORE-LICENSE.
+
+These libraries and language models are bundled for local/offline execution.
+
+JSZip 3.10.1 (including pako): see vendor/JSZIP-LICENSE.txt and the notices in jszip.min.js.
