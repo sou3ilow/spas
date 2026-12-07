@@ -13,9 +13,9 @@
   --line: light-dark(#dce3e9, #465462);
   --text: light-dark(#172635, #eef4fa);
   --muted: light-dark(#4c6072, #b2c2d2);
-  --accent: light-dark(#166d62, #7ddaca);
-  --accent-text: light-dark(#fff, #0e312c);
-  --selection: light-dark(#def3ed, #234a45);
+  --accent: light-dark(#205bb0, #92bbff);
+  --accent-text: light-dark(#fff, #102a50);
+  --selection: light-dark(#deebff, #243e60);
   --row-heading: 3.2rem;
   --column-heading: 2rem;
   font-family: system-ui, sans-serif;
@@ -25,48 +25,54 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button, input[type="number"] {
+button, input[type="number"], .keyboard-help summary {
   padding: .4rem .65rem;
   border: 1px solid var(--line);
   border-radius: .375rem;
   background: var(--surface);
 }
-button:hover { border-color: var(--accent); }
+button:hover, .keyboard-help summary:hover { border-color: var(--accent); }
+label:has(input[type="checkbox"]:disabled) { color: var(--muted); opacity: .65; }
+button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
 .primary:hover { filter: brightness(.93); }
-.sheet-app { max-width: 100rem; margin: 0 auto; padding: clamp(.65rem, 2vw, 1.65rem); }
-.sheet-header { display: flex; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .65rem; }
-.title-group { display: flex; align-items: baseline; gap: .4rem; flex: 1; min-width: 0; }
-.title-label, .export-label { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.sheet-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.sheet-top { padding: .65rem clamp(.65rem, 2vw, 1.25rem); }
+.sheet-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .65rem; }
+.export-label { color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .sheet-title {
-  width: min(40rem, 100%);
+  flex: 1 1 8rem;
+  max-width: 40rem;
   min-width: 0;
   border: 1px solid transparent;
   border-radius: .35rem;
   padding: .15rem .35rem;
   background: transparent;
-  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
-  font-weight: 700;
+  font-weight: 500;
 }
 .sheet-title:hover, .sheet-title:focus { border-color: var(--line); background: var(--surface); }
 .export-actions { display: flex; align-items: center; gap: .3rem; flex: none; }
 
-.workspace { border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); overflow: hidden; }
-.toolbar { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; padding: .6rem; border-bottom: 1px solid var(--line); }
+.sheet-controls { border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.25rem; padding: .6rem; border-bottom: 1px solid var(--line); }
+.button-display, .button-display select { font: inherit; font-size: .875rem; }
+.toolbar button kbd { display: none; margin-inline-start: .45em; font: inherit; font-size: .8em; }
+.toolbar:has(#button-display option[value="shortcuts"]:checked) button kbd { display: inline; }
 .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .toolbar button, .toolbar input { font-size: .875rem; }
 .toolbar button[aria-pressed="true"], .toolbar button[aria-pressed="mixed"] { background: var(--selection); border-color: var(--accent); }
 .width-label { margin-left: .3rem; }
 .width-label, .unit { font-size: .875rem; color: var(--muted); }
 #column-width { width: 4.5em; }
-.address-bar { display: flex; min-height: 2rem; align-items: center; border-bottom: 1px solid var(--line); }
+.address-bar { display: flex; min-height: 2rem; align-items: center; }
 #address { min-width: 5.5rem; padding: .3rem .55rem; border-right: 1px solid var(--line); font-weight: 650; }
 .cell-value { min-width: 0; padding: .25rem .6rem; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 
-.viewport { height: clamp(17rem, 66dvh, 58rem); overflow: auto; overscroll-behavior: contain; }
+.sheet-body { display: flex; flex: 1; flex-direction: column; min-height: 10rem; border-top: 1px solid var(--line); background: var(--surface); }
+.viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .sheet-surface { position: relative; width: max-content; }
 #grid { table-layout: fixed; border-spacing: 0; font-size: .875rem; user-select: none; }
 #grid :is(th, td) { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -77,6 +83,8 @@ button:hover { border-color: var(--accent); }
 #grid th.header-selected { background: var(--selection); color: var(--text); }
 .header-button { display: block; width: 100%; min-height: 1.85rem; padding: 0; border: 0; background: transparent; border-radius: 0; }
 .header-button:hover { background: var(--selection); }
+.header-button[draggable="true"] { cursor: grab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .4rem .65rem; }
+#grid th.column-drop { box-shadow: inset 3px 0 var(--accent); }
 .resize-handle { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
 .resize-handle:hover { background: var(--accent); opacity: .6; }
 .column-width-probe { position: fixed; top: 0; left: 0; width: max-content; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
@@ -87,11 +95,61 @@ button:hover { border-color: var(--accent); }
   scroll-margin: var(--column-heading) .25rem .25rem var(--row-heading);
   cursor: cell;
 }
-.cell-text { display: block; overflow: hidden; white-space: pre; text-overflow: ellipsis; min-height: 1.2em; }
-.wrap-cell .cell-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cell-text { position: relative; display: block; width: max-content; max-width: 100%; pointer-events: none; overflow: hidden; white-space: pre; text-overflow: ellipsis; min-height: 1.2em; }
+.wrap-cell .cell-text { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 #grid td.is-selected { background: var(--selection); }
 #grid td.is-active { outline: 2px solid var(--accent); outline-offset: -2px; }
 #grid td.is-cut { outline: 1px dashed var(--accent); outline-offset: -1px; }
+
+.fill-handle, .fill-preview { position: absolute; z-index: 1; }
+.fill-handle {
+  width: 10px;
+  height: 10px;
+  transform: translate(-100%, -100%);
+  cursor: crosshair;
+  touch-action: none;
+}
+.fill-handle::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  box-shadow: 1px 1px var(--surface);
+  pointer-events: none;
+}
+#fill-menu:not([hidden]) { display: grid; }
+#fill-menu {
+  position: fixed;
+  z-index: 6;
+  padding: .25rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--surface);
+  box-shadow: 0 .2rem .7rem #17263526;
+}
+#fill-menu button { text-align: start; border: 0; }
+#fill-tip {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  max-width: min(24rem, 90vw);
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  max-height: 5em;
+  padding: .2rem .45rem;
+  border: 1px solid var(--accent);
+  border-radius: .25rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .875rem;
+}
+.fill-preview { pointer-events: none; border: 1px dashed var(--accent); }
 
 .cell-editor {
   position: absolute;
@@ -111,20 +169,43 @@ button:hover { border-color: var(--accent); }
 
 .sheet-footer { display: flex; justify-content: space-between; gap: 1rem; min-height: 2.35rem; padding: .55rem .7rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
 .sheet-footer > :last-child { flex: none; }
-.keyboard-help { margin-top: .85rem; color: var(--muted); }
-.keyboard-help summary { width: fit-content; cursor: pointer; }
-.keyboard-help dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .9rem; font-size: .875rem; }
+#selection-summary { margin-inline-start: auto; text-align: end; }
+.keyboard-help { position: relative; margin-inline-start: auto; font-size: .875rem; }
+.keyboard-help summary { cursor: pointer; list-style: none; }
+.keyboard-help summary::-webkit-details-marker { display: none; }
+.keyboard-help[open] summary { border-color: var(--accent); }
+.keyboard-help:not([open]) dl { display: none; }
+.keyboard-help dl {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: 60dvh;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .3rem .9rem;
+  margin: .35rem 0 0;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 .35rem 1.2rem #17263526;
+}
 .keyboard-help dd { margin: 0; }
 
 dialog { width: min(34rem, calc(100% - 2rem)); padding: 1.2rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); color: var(--text); }
 dialog::backdrop { background: #17263580; }
 dialog h2 { margin: 0 0 .7rem; font-size: 1.2rem; }
 dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem; background: var(--surface); border: 1px solid var(--line); }
+dialog input[type="text"], dialog select { min-width: 0; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--surface); }
+.operation-group { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .45rem 0 .8rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; }
 
 @media (max-width: 40rem) {
-  .sheet-header { flex-wrap: wrap; gap: .4rem; }
-  .title-group { flex-basis: 100%; }
+  .sheet-header { gap: .4rem; }
   .toolbar { gap: .45rem; }
   .toolbar button { padding-inline: .45rem; }
   .keyboard-help dl { grid-template-columns: 1fr; }
@@ -134,69 +215,101 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
 </head>
 <body>
   <main class="sheet-app">
-    <header class="sheet-header">
-      <div class="title-group">
-        <label class="title-label" for="sheet-title">表のタイトル</label>
-        <input id="sheet-title" class="sheet-title" value="無題の表" maxlength="100" spellcheck="false">
-      </div>
-      <div class="export-actions" role="group" aria-label="エクスポート">
-        <span class="export-label">保存</span>
-        <button type="button" class="primary" id="export" aria-label="編集できる HTML で保存">HTML</button>
-        <button type="button" id="export-csv" aria-label="CSV で保存" title="BOM 付き UTF-8">CSV</button>
-        <button type="button" id="export-tsv" aria-label="TSV で保存" title="UTF-8">TSV</button>
-      </div>
-    </header>
-
-    <div class="workspace">
-      <div class="toolbar" aria-label="表の操作">
-        <div class="tool-group" aria-label="クリップボード">
-          <button type="button" id="copy" title="Ctrl+C">コピー</button>
-          <button type="button" id="cut" title="Ctrl+X">切り取り</button>
-          <button type="button" id="paste" title="Ctrl+V / Ctrl+P">貼り付け</button>
+    <div class="sheet-top">
+      <header class="sheet-header">
+        <input id="sheet-title" class="sheet-title" aria-label="テーブル名" value="テーブル" maxlength="100" spellcheck="false">
+        <button type="button" id="new-window" title="空の表を別ウィンドウで開きます。">新規ウィンドウ</button>
+        <div class="export-actions" role="group" aria-label="エクスポート">
+          <span class="export-label">保存</span>
+          <button type="button" class="primary" id="export" title="表全体を、あとで編集できるHTMLファイルに保存します。">HTML</button>
+          <button type="button" id="open-export" title="選択範囲の出力形式と出力先を選びます。">エクスポート</button>
         </div>
-        <div class="tool-group" aria-label="列の表示">
-          <button type="button" id="wrap" aria-pressed="false" title="選択した列の折り返しを切り替え">折り返し</button>
-          <label class="width-label" for="column-width">列幅</label>
-          <input type="number" id="column-width" min="48" max="1000" step="1" aria-describedby="width-unit">
-          <span class="unit" id="width-unit">px</span>
+      </header>
+
+      <div class="sheet-controls">
+        <div class="toolbar" aria-label="表の操作">
+          <div class="tool-group" role="group" aria-label="変更履歴">
+            <button type="button" id="undo" disabled title="直前の変更を取り消します。">元に戻す<kbd>Ctrl+Z</kbd></button>
+            <button type="button" id="redo" disabled title="取り消した変更をもう一度適用します。">やり直す<kbd>Ctrl+Y</kbd></button>
+          </div>
+          <div class="tool-group" aria-label="クリップボード">
+            <button type="button" id="copy" title="選択範囲の値をクリップボードにコピーします。">コピー<kbd>Ctrl+C</kbd></button>
+            <button type="button" id="cut" title="選択範囲を切り取り、別の場所に移せるようにします。">切り取り<kbd>Ctrl+X</kbd></button>
+            <button type="button" id="paste" title="クリップボードの内容を表に貼り付けます。">貼り付け<kbd>Ctrl+V</kbd></button>
+          </div>
+          <div class="tool-group" aria-label="列の表示">
+            <button type="button" id="wrap" aria-pressed="false" title="選択した列の文字をセル内で折り返すか切り替えます。">折り返し</button>
+            <label class="width-label" for="column-width">列幅</label>
+            <input type="number" id="column-width" min="48" max="1000" step="1" aria-describedby="width-unit">
+            <span class="unit" id="width-unit">px</span>
+          </div>
+          <div class="tool-group" aria-label="表の編集">
+            <button type="button" id="insert-rows" title="選択行の上に行を挿入します。">行を挿入</button>
+            <button type="button" id="delete-rows" title="選択した行を削除します。">行を削除</button>
+            <button type="button" id="insert-columns" title="選択列の左に列を挿入します。">列を挿入</button>
+            <button type="button" id="delete-columns" title="選択した列を削除します。">列を削除</button>
+            <button type="button" id="move-left" title="アクティブセルの列を左隣に移動します。">列を左へ</button>
+            <button type="button" id="move-right" title="アクティブセルの列を右隣に移動します。">列を右へ</button>
+            <button type="button" id="sort-asc" title="アクティブセルの列を基準に対象範囲を昇順に並べ替えます。">昇順</button>
+            <button type="button" id="sort-desc" title="アクティブセルの列を基準に対象範囲を降順に並べ替えます。">降順</button>
+            <button type="button" id="open-import" title="貼り付けたテキストから表を作成します。">貼り付けから表を作成</button>
+          </div>
+          <label class="button-display">ボタン表示
+            <select id="button-display">
+              <option value="text" selected>文字</option>
+              <option value="shortcuts">文字＋ショートカット</option>
+            </select>
+          </label>
+          <details class="keyboard-help">
+            <summary>キー操作</summary>
+            <dl>
+              <dt>矢印 / Shift+矢印</dt><dd>セルを移動 / 範囲を伸縮</dd>
+              <dt>Ctrl+矢印 / Ctrl+Shift+矢印</dt><dd>データの端へ移動 / データの端まで選択</dd>
+              <dt>Tab / Enter</dt><dd>右 / 下へ移動。範囲選択内では行方向 / 列方向に巡回</dd>
+              <dt>Shift+Tab / Shift+Enter</dt><dd>反対方向へ移動</dd>
+              <dt>ダブルクリック / Alt+Enter / Esc</dt><dd>セルを編集 / セル内で改行 / 編集・切り取り・選択を取り消し</dd>
+              <dt>Ctrl+C / Ctrl+X / Ctrl+V</dt><dd>コピー / 切り取り / 貼り付け</dd>
+              <dt>Ctrl+A</dt><dd>現在のデータ範囲を選択。もう一度押すと表全体を選択</dd>
+              <dt>Ctrl+クリック・ドラッグ</dt><dd>別の範囲を追加。コピーと切り取りは最後に選んだ範囲</dd>
+              <dt>Ctrl+D / Ctrl+Z / Ctrl+Y（Ctrl+Shift+Z）</dt><dd>最上行を下にコピー / 元に戻す / やり直す</dd>
+              <dt>選択範囲の右下をドラッグ</dt><dd>離して補完。表示されたメニューで方式を変更、Ctrl で閉じる</dd>
+              <dt>ドラッグ中に Ctrl</dt><dd>数値1つからの連番をプレビュー（Mac では Command）</dd>
+              <dt>Ctrl+E</dt><dd>入力例からフラッシュフィル</dd>
+              <dt>Ctrl+; / Ctrl+:</dt><dd>今日の日付 / 現在時刻（英語配列では Ctrl+Shift+;）</dd>
+              <dt>F6</dt><dd>表から保存ボタンへ移動</dd>
+            </dl>
+          </details>
         </div>
-        <div class="tool-group" aria-label="表のサイズ">
-          <button type="button" id="add-rows">行を追加</button>
-          <button type="button" id="add-columns">列を追加</button>
+        <div class="address-bar">
+          <label><input type="checkbox" id="range-header">先頭行を見出しとする</label>
+          <output id="address">A1</output>
+          <span id="cell-value" class="cell-value"></span>
         </div>
       </div>
+    </div>
 
-      <div class="address-bar">
-        <output id="address">A1</output>
-        <span id="cell-value" class="cell-value"></span>
-      </div>
-
+    <section class="sheet-body" aria-label="テーブル">
       <div class="viewport" id="viewport">
         <div id="surface" class="sheet-surface">
           <table id="grid" role="grid" aria-label="編集できる表" aria-multiselectable="true"></table>
           <textarea id="editor" class="cell-editor" aria-label="セルの値" spellcheck="false" autocomplete="off"></textarea>
+          <div id="fill-preview" class="fill-preview" aria-hidden="true" hidden></div>
+          <span id="fill-handle" class="fill-handle" title="ドラッグで補完。ダブルクリックで隣の列の末尾まで補完" aria-hidden="true" hidden></span>
         </div>
       </div>
 
       <footer class="sheet-footer">
         <span id="status" role="status"></span>
+        <span id="selection-summary"></span>
         <span id="dimensions"></span>
       </footer>
+    </section>
+
+    <div id="fill-menu" role="group" aria-label="補完方法を変更" hidden>
+      <button type="button" value="copy">コピー</button>
+      <button type="button" value="series">シーケンス</button>
+      <button type="button" value="flash" title="同じ列の入力例から規則を推定して空欄を埋めます。">フラッシュフィル</button>
     </div>
-
-    <details class="keyboard-help">
-      <summary>キーボード操作</summary>
-      <dl>
-        <dt>矢印 / Shift+矢印</dt><dd>セルを移動 / 範囲を伸縮</dd>
-        <dt>Ctrl+矢印 / Ctrl+Shift+矢印</dt><dd>データの端へ移動 / データの端まで選択</dd>
-        <dt>Tab / Enter</dt><dd>右 / 下へ移動。範囲選択内では行方向 / 列方向に巡回</dd>
-        <dt>Shift+Tab / Shift+Enter</dt><dd>反対方向へ移動</dd>
-        <dt>F2 / Alt+Enter / Esc</dt><dd>セルを編集 / セル内で改行 / 編集や切り取りを取り消し</dd>
-        <dt>Ctrl+C / Ctrl+X / Ctrl+V・Ctrl+P</dt><dd>コピー / 切り取り / 貼り付け</dd>
-        <dt>F6</dt><dd>表から保存ボタンへ移動</dd>
-      </dl>
-    </details>
-
     <dialog id="paste-dialog" aria-labelledby="paste-heading">
       <form method="dialog">
         <h2 id="paste-heading">貼り付け</h2>
@@ -208,13 +321,210 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
         </div>
       </form>
     </dialog>
+    <dialog id="export-dialog" aria-labelledby="export-heading">
+      <form method="dialog">
+        <h2 id="export-heading">範囲をエクスポート</h2>
+        <p>対象範囲 <output id="export-range"></output></p>
+        <label><input type="checkbox" id="export-header">先頭行を見出しとする</label>
+        <fieldset class="operation-group">
+          <legend>形式</legend>
+          <label><input type="radio" name="export-format" value="tsv" checked> TSV</label>
+          <label><input type="radio" name="export-format" value="csv"> CSV</label>
+          <label><input type="radio" name="export-format" value="md"> Markdown</label>
+        </fieldset>
+        <fieldset class="operation-group">
+          <legend>出力先</legend>
+          <label><input type="radio" name="export-target" value="file"> ファイル</label>
+          <label><input type="radio" name="export-target" value="clipboard" checked> クリップボード</label>
+        </fieldset>
+        <div class="dialog-actions"><button value="cancel">キャンセル</button><button value="export" class="primary">出力</button></div>
+      </form>
+    </dialog>
+    <dialog id="import-dialog" aria-labelledby="import-heading">
+      <form method="dialog">
+        <h2 id="import-heading">貼り付けから表を作成</h2>
+        <label for="import-text">CSV・TSVの内容を貼り付け</label>
+        <textarea id="import-text" rows="8" spellcheck="false"></textarea>
+        <div class="operation-group">
+          <label for="import-format">区切り</label>
+          <select id="import-format"><option value="auto">自動</option><option value="csv">カンマ</option><option value="tsv">タブ</option></select>
+        </div>
+        <p>現在の表は「元に戻す」で復元できます。</p>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel">キャンセル</button>
+          <button type="submit" value="import" class="primary">表を作成</button>
+        </div>
+      </form>
+    </dialog>
   </main>
+  <div id="fill-tip" aria-hidden="true" hidden></div>
   <script id="sheet-data" type="application/json">{}</script>
   <script>
+const tableFill = (() => {
+  'use strict';
+
+  function series(values, initialStep = 1) {
+    if (!values.every(Number.isFinite)) return null;
+    const first = values[0];
+    const step = values.length > 1 ? values[1] - first : initialStep;
+    const at = index => first + index * step;
+    if (!Number.isFinite(step)) return null;
+    return values.every((value, i) => Math.abs(value - at(i)) <=
+      Math.max(Math.abs(value), Math.abs(step)) * Number.EPSILON * 8) ? at : null;
+  }
+
+  function paddedInteger(value, width) {
+    return (value < 0 ? '-' : '') + String(Math.abs(value)).padStart(width, '0');
+  }
+
+  function pattern(seeds, incrementSingle, readNumber) {
+    const repeat = index => seeds[(index % seeds.length + seeds.length) % seeds.length];
+    const numbers = seeds.map(readNumber);
+    if (numbers.every(value => value !== null && (!Number.isInteger(value) || Number.isSafeInteger(value)))) {
+      if (seeds.length === 1 && !incrementSingle) return repeat;
+      const at = series(numbers);
+      if (at) {
+        const pad = seeds.every(value => /^\d+$/.test(value)) && seeds.some(value => /^0\d/.test(value)) ?
+          Math.max(...seeds.map(value => value.length)) : 0;
+        return index => {
+          const value = at(index);
+          if (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))) return repeat(index);
+          if (Number.isSafeInteger(value)) return paddedInteger(value, pad);
+          return String(Number(value.toPrecision(15)));
+        };
+      }
+    }
+
+    const day = 86_400_000;
+    const iso = seeds.map(value => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+      const stamp = Date.parse(value + 'T00:00:00Z');
+      return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value ? stamp / day : NaN;
+    });
+    const dateAt = series(iso);
+    if (dateAt) return index => {
+      const date = new Date(dateAt(index) * day);
+      if (!Number.isFinite(date.getTime())) return repeat(index);
+      const text = date.toISOString();
+      return /^\d{4}-/.test(text) ? text.slice(0, 10) : repeat(index);
+    };
+    if (iso.every(Number.isFinite)) return repeat;
+
+    const numbered = seeds.map(value => value.match(/^(.+?)(\d+)$/));
+    if (numbered.every(match => match && match[1] === numbered[0][1] && /\D$/.test(match[1]))) {
+      const indexes = numbered.map(match => Number(match[2]));
+      const at = indexes.every(Number.isSafeInteger) && series(indexes);
+      if (at) {
+        const pad = numbered.some(match => /^0\d/.test(match[2])) ? Math.max(...numbered.map(match => match[2].length)) : 0;
+        return index => {
+          const value = at(index);
+          return Number.isSafeInteger(value) && value >= 0 ? numbered[0][1] + paddedInteger(value, pad) : repeat(index);
+        };
+      }
+    }
+    return repeat;
+  }
+
+  const wordPieces = text => text.split(/[\s　]+/u);
+  const titleCase = text => text.toLowerCase().replace(/(^|\s)\p{L}/gu, letter => letter.toUpperCase());
+
+  function extractors() {
+    const choices = [
+      [1, text => text],
+      [2, text => text.replace(/[\s　]+/gu, ' ')],
+      [3, text => text.replace(/\D/g, '')],
+      [3, text => text.replace(/[\s　]+/gu, '')],
+      [4, text => wordPieces(text).map(word => Array.from(word)[0]).join('')],
+    ];
+    for (const split of [wordPieces, ...['@', '.', ',', '、', '-', '_', '/', '／', ':', '：', '・'].map(separator =>
+      text => text.split(separator))]) {
+      for (const index of [0, -1, 1, 2]) {
+        choices.push([index === 0 || index === -1 ? 2 : 3, text => {
+          const parts = split(text);
+          return parts.length > 1 ? parts.at(index)?.trim() || '' : '';
+        }]);
+      }
+    }
+    for (let size = 1; size <= 8; size++) {
+      choices.push([5, text => Array.from(text).slice(0, size).join('')]);
+      choices.push([5, text => Array.from(text).slice(-size).join('')]);
+    }
+    return choices;
+  }
+
+  function findRule(examples, columns, read, probeRows = []) {
+    const sample = examples[0].text;
+    if (!sample || sample.length > 240) return null;
+    const rules = [];
+    const seen = new Set();
+    const variants = [text => text, text => text.toLowerCase(), text => text.toUpperCase(), titleCase];
+    const choices = extractors();
+    for (const [index, column] of columns.entries()) {
+      for (const [cost, extract] of choices) {
+        for (const [format, applyCase] of variants.entries()) {
+          const apply = row => applyCase(extract(read(row, column).trim()));
+          const pieces = examples.map(({ row }) => apply(row));
+          if (!pieces[0] || !sample.includes(pieces[0]) || pieces.some(piece => !piece)) continue;
+          const key = JSON.stringify([column, pieces, probeRows.map(apply)]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          rules.push({ apply, pieces, cost: cost + format + index / 10 });
+        }
+      }
+    }
+
+    let best;
+    let states = [{ offsets: examples.map(() => 0), parts: [], cost: 0, matched: 0 }];
+    const promisingFirst = (a, b) => a.cost - b.cost || b.matched - a.matched;
+    for (let depth = 0; depth < 3 && states.length; depth++) {
+      const next = [];
+      for (const state of states) for (const rule of rules) {
+        const first = rule.pieces[0];
+        for (let start = sample.indexOf(first, state.offsets[0]); start >= 0; start = sample.indexOf(first, start + 1)) {
+          const literal = sample.slice(state.offsets[0], start);
+          const offsets = [];
+          for (const [i, { text }] of examples.entries()) {
+            const output = literal + rule.pieces[i];
+            if (!text.startsWith(output, state.offsets[i])) break;
+            offsets.push(state.offsets[i] + output.length);
+          }
+          if (offsets.length !== examples.length) continue;
+          const cost = state.cost + rule.cost + 2 * literal.length + 1;
+          if (best && cost >= best.cost) continue;
+          const matched = state.matched + first.length;
+          const parts = [...state.parts, { literal, apply: rule.apply }];
+          const tail = sample.slice(offsets[0]);
+          if (examples.every(({ text }, i) => text.slice(offsets[i]) === tail) &&
+              (examples.length > 1 || matched >= sample.length / 2)) {
+            const score = cost + 2 * tail.length;
+            if (!best || score < best.cost) best = { cost: score, parts, tail };
+          }
+          if (tail && depth < 2) {
+            next.push({ offsets, parts, cost, matched });
+            if (next.length > 96) next.sort(promisingFirst).length = 48;
+          }
+        }
+      }
+      states = next.sort(promisingFirst).slice(0, 48);
+    }
+    if (!best) return null;
+    return row => {
+      const pieces = best.parts.map(part => part.apply(row));
+      if (pieces.some(piece => !piece)) return null;
+      return best.parts.map((part, index) => part.literal + pieces[index]).join('') + best.tail;
+    };
+  }
+
+  return { pattern, findRule };
+})();
+
 (() => {
   'use strict';
 
-  const DEFAULT_TITLE = '無題の表';
+  const DEFAULT_TITLE = 'テーブル';
+  const NEW_TABLE_HASH = '#new-table';
+  const DEFAULT_ROWS = 40;
+  const DEFAULT_COLUMNS = 26;
   const MIN_WIDTH = 48;
   const MAX_WIDTH = 1000;
   const DEFAULT_WIDTH = 112;
@@ -224,6 +534,9 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   const surface = byId('surface');
   const viewport = byId('viewport');
   const editor = byId('editor');
+  const fillHandle = byId('fill-handle');
+  const fillTip = byId('fill-tip');
+  const fillPreview = byId('fill-preview');
   const title = byId('sheet-title');
   const widthInput = byId('column-width');
   const wrapButton = byId('wrap');
@@ -231,18 +544,33 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   const pasteDialog = byId('paste-dialog');
   const pasteText = byId('paste-text');
   const exportTemplate = document.documentElement.cloneNode(true);
-  const saved = JSON.parse(byId('sheet-data').textContent);
+  const saved = window.location.hash === NEW_TABLE_HASH ? {} : JSON.parse(byId('sheet-data').textContent);
 
-  let rowCount = saved.rows || 40;
-  let columnCount = saved.columns || 12;
+  let rowCount = saved.rows || DEFAULT_ROWS;
+  let columnCount = saved.columns || DEFAULT_COLUMNS;
   const values = new Map(saved.values || []);
   const widths = Array.from({ length: columnCount }, (_, c) => saved.widths?.[c] || DEFAULT_WIDTH);
   const wraps = Array.from({ length: columnCount }, (_, c) => !!saved.wraps?.[c]);
+  // Older HTML stored column headings separately from the cell values.
+  if (saved.names?.some(Boolean)) {
+    const previous = Array.from(values);
+    values.clear();
+    for (const [key, text] of previous) {
+      const [r, c] = key.split(',').map(Number);
+      values.set(`${r + 1},${c}`, text);
+    }
+    saved.names.forEach((name, c) => { if (name) values.set(`0,${c}`, name); });
+    rowCount++;
+  }
+  const rangeHeader = byId('range-header');
+  const headerOptions = [rangeHeader, byId('export-header')];
+  rangeHeader.checked = saved.header ?? !!saved.names?.some(Boolean);
   const firstCell = { r: 0, c: 0 };
   let anchor = firstCell;
   let focus = firstCell;
   let active = firstCell;
-  let displayedRange;
+  let extraRanges = [];
+  let displayedCells = new Set();
   let displayedActive;
   let editing = false;
   let tabStart = null;
@@ -250,10 +578,25 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   let pendingPaste = null;
   let drag = null;
   let dragFrame = 0;
+  let draggedColumn = null;
+  let dropHeader = null;
   let cells, columns, columnHeaders, rowHeaders;
+  let patch = null;
+  const undo = [];
+  const redo = [];
+  let savedState;
+  const changedCells = new Set();
+  let unloadWarningActive = false;
+  const numberFormat = new Intl.NumberFormat('ja', { maximumFractionDigits: 8 });
 
   const cellKey = (r, c) => `${r},${c}`;
   const valueAt = (r, c) => values.get(cellKey(r, c)) ?? '';
+  const asNumber = (text) => {
+    const value = text.trim();
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
   const sameCell = (a, b) => a.r === b.r && a.c === b.c;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
   const constrain = ({ r, c }) => ({ r: clamp(r, 0, rowCount - 1), c: clamp(c, 0, columnCount - 1) });
@@ -261,7 +604,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     r1: Math.min(anchor.r, focus.r), r2: Math.max(anchor.r, focus.r),
     c1: Math.min(anchor.c, focus.c), c2: Math.max(anchor.c, focus.c),
   });
-  const contains = (range, r, c) => range && r >= range.r1 && r <= range.r2 && c >= range.c1 && c <= range.c2;
+  const selectionRanges = () => [...extraRanges, rangeOf()];
   const single = (range) => range.r1 === range.r2 && range.c1 === range.c2;
 
   function columnName(index) {
@@ -281,6 +624,20 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     for (let r = range.r1; r <= range.r2; r++) {
       for (let c = range.c1; c <= range.c2; c++) visit(r, c);
     }
+  }
+
+  function selectedCells(ranges) {
+    const indices = new Set();
+    for (const range of ranges) forRange(range, (r, c) => indices.add(r * columnCount + c));
+    return indices;
+  }
+
+  function selectedAxis(axis) {
+    const indices = new Set();
+    for (const range of selectionRanges()) {
+      for (let i = range[axis + '1']; i <= range[axis + '2']; i++) indices.add(i);
+    }
+    return [...indices].sort((a, b) => a - b);
   }
 
   function headerButton(label, name) {
@@ -315,7 +672,12 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       const header = document.createElement('th');
       header.scope = 'col';
       header.dataset.column = c;
-      header.append(headerButton(columnName(c), `列 ${columnName(c)} を選択`));
+      const letter = columnName(c);
+      const label = letter;
+      const button = headerButton(label, `列 ${label} を選択`);
+      button.draggable = true;
+      button.title = label;
+      header.append(button);
       const resize = document.createElement('span');
       resize.className = 'resize-handle';
       resize.dataset.resize = c;
@@ -352,14 +714,29 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     });
     grid.replaceChildren(colgroup, head, body);
     resizeGrid();
-    displayedRange = null;
+    displayedCells = new Set();
     displayedActive = null;
     forRange(pendingCut?.range, (r, c) => cells[r][c].classList.add('is-cut'));
     paintSelection();
     byId('dimensions').textContent = `${rowCount} 行 × ${columnCount} 列`;
   }
 
+  function updateTextOverflow(r) {
+    let emptyWidth = 0;
+    for (let c = columnCount - 1; c >= 0; c--) {
+      const text = cells[r][c].firstElementChild;
+      if (valueAt(r, c) === '') {
+        if (text.style.maxWidth) text.style.maxWidth = '';
+        emptyWidth += widths[c];
+      } else {
+        text.style.maxWidth = emptyWidth ? `calc(100% + ${emptyWidth}px)` : '';
+        emptyWidth = 0;
+      }
+    }
+  }
+
   function resizeGrid() {
+    for (let r = 0; r < rowCount; r++) updateTextOverflow(r);
     grid.style.width = `calc(var(--row-heading) + ${widths.reduce((sum, width) => sum + width, 0)}px)`;
   }
 
@@ -370,45 +747,65 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       top: `${bounds.top - origin.top}px`, left: `${bounds.left - origin.left}px`,
       width: `${bounds.width}px`, height: `${editing ? Math.max(bounds.height, 30) : bounds.height}px`,
     });
+    const range = rangeOf();
+    const corner = cells[range.r2][range.c2].getBoundingClientRect();
+    fillHandle.hidden = editing || extraRanges.length > 0;
+    fillHandle.style.top = `${corner.top + corner.height - origin.top}px`;
+    fillHandle.style.left = `${corner.left + corner.width - origin.left}px`;
   }
 
   function updateSelectionInfo(range = rangeOf()) {
     const start = cellName(range.r1, range.c1);
     const end = cellName(range.r2, range.c2);
-    byId('address').textContent = start === end ? start : `${start}:${end}`;
+    const address = start === end ? start : `${start}:${end}`;
+    byId('address').textContent = extraRanges.length ? `${address}（${extraRanges.length + 1} 範囲）` : address;
     byId('cell-value').textContent = editing ? editor.value : valueAt(active.r, active.c);
     editor.setAttribute('aria-label', `セル ${cellName(active.r, active.c)} の値`);
-    const selectedWidths = widths.slice(range.c1, range.c2 + 1);
+    const cols = selectedAxis('c');
+    const selectedWidths = cols.map(c => widths[c]);
     widthInput.value = selectedWidths.every((width) => width === selectedWidths[0]) ? selectedWidths[0] : '';
     widthInput.placeholder = '混在';
-    const selectedWraps = wraps.slice(range.c1, range.c2 + 1);
+    const selectedWraps = cols.map(c => wraps[c]);
     wrapButton.setAttribute('aria-pressed', selectedWraps.every(Boolean) ? 'true' :
       selectedWraps.some(Boolean) ? 'mixed' : 'false');
+    let count = 0;
+    let sum = 0;
+    if (displayedCells.size > 1) for (const index of displayedCells) {
+      const number = asNumber(valueAt(Math.floor(index / columnCount), index % columnCount));
+      if (number === null) continue;
+      count++;
+      sum += number;
+    }
+    const totals = count ? ` · 合計 ${numberFormat.format(sum)} · 平均 ${numberFormat.format(sum / count)}` : '';
+    byId('selection-summary').textContent = displayedCells.size > 1 ? `選択 ${displayedCells.size} セル${totals}` : '';
   }
 
   function paintSelection() {
-    const next = rangeOf();
-    forRange(displayedRange, (r, c) => {
-      if (contains(next, r, c)) return;
-      cells[r][c].classList.remove('is-selected');
-      cells[r][c].removeAttribute('aria-selected');
-    });
-    forRange(next, (r, c) => {
-      if (contains(displayedRange, r, c)) return;
-      cells[r][c].classList.add('is-selected');
-      cells[r][c].setAttribute('aria-selected', 'true');
-    });
+    const ranges = selectionRanges();
+    const next = selectedCells(ranges);
+    const mark = (index, selected) => {
+      const cell = cells[Math.floor(index / columnCount)][index % columnCount];
+      cell.classList.toggle('is-selected', selected);
+      if (selected) cell.setAttribute('aria-selected', 'true');
+      else cell.removeAttribute('aria-selected');
+    };
+    for (const index of displayedCells) if (!next.has(index)) mark(index, false);
+    for (const index of next) if (!displayedCells.has(index)) mark(index, true);
     displayedActive?.classList.remove('is-active');
     displayedActive = cells[active.r][active.c];
     displayedActive.classList.add('is-active');
-    displayedRange = next;
-    columnHeaders.forEach((header, c) => header.classList.toggle('header-selected', c >= next.c1 && c <= next.c2));
-    rowHeaders.forEach((header, r) => header.classList.toggle('header-selected', r >= next.r1 && r <= next.r2));
+    displayedCells = next;
+    byId('move-left').disabled = active.c === 0;
+    byId('move-right').disabled = active.c === columnCount - 1;
+    for (const option of headerOptions) option.disabled = next.size < 2;
+    columnHeaders.forEach((header, c) => header.classList.toggle('header-selected', ranges.some(range => c >= range.c1 && c <= range.c2)));
+    rowHeaders.forEach((header, r) => header.classList.toggle('header-selected', ranges.some(range => r >= range.r1 && r <= range.r2)));
     positionEditor();
-    updateSelectionInfo(next);
+    updateSelectionInfo();
   }
 
-  function select(start, end = start, current = start, scrollTo = end) {
+  function select(start, end = start, current = start, scrollTo = end, extend = false) {
+    if (!extend) extraRanges = [];
     anchor = start;
     focus = end;
     active = current;
@@ -421,10 +818,110 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   }
 
   function setValue(r, c, text) {
-    const key = cellKey(r, c);
+    storeValue(cellKey(r, c), text);
+    cells[r][c].firstElementChild.textContent = text;
+  }
+
+  function storeValue(key, text) {
+    const before = values.get(key) ?? '';
+    if (text === before) return;
+    if (patch) {
+      const original = patch.get(key)?.before ?? before;
+      if (text === original) patch.delete(key);
+      else patch.set(key, { before: original, after: text });
+    }
     if (text === '') values.delete(key);
     else values.set(key, text);
-    cells[r][c].firstElementChild.textContent = text;
+    if (text === (savedState.values.get(key) ?? '')) changedCells.delete(key);
+    else changedCells.add(key);
+  }
+
+  function sheetLayout() {
+    return { rows: rowCount, columns: columnCount, widths, wraps };
+  }
+
+  const layoutSignature = ({ rows, columns, widths, wraps }) =>
+    JSON.stringify([rows, columns, widths, wraps]);
+
+  function markSaved() {
+    savedState = { title: tableTitle(), header: rangeHeader.checked, layout: layoutSignature(sheetLayout()), values: new Map(values) };
+    changedCells.clear();
+    updateUnloadWarning();
+  }
+
+  function warnOnUnload(event) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+
+  function updateUnloadWarning() {
+    const dirty = rangeHeader.checked !== savedState.header || changedCells.size > 0 || tableTitle() !== savedState.title ||
+      (editing && editor.value !== valueAt(active.r, active.c)) ||
+      layoutSignature(sheetLayout()) !== savedState.layout;
+    if (dirty === unloadWarningActive) return;
+    unloadWarningActive = dirty;
+    if (dirty) window.addEventListener('beforeunload', warnOnUnload);
+    else window.removeEventListener('beforeunload', warnOnUnload);
+  }
+
+  function captureLayout() {
+    return { rows: rowCount, columns: columnCount, widths: [...widths], wraps: [...wraps],
+      anchor, focus, active, extraRanges: [...extraRanges] };
+  }
+
+  function remember(label, before, changes = new Map()) {
+    const after = captureLayout();
+    if (!changes.size && layoutSignature(before) === layoutSignature(after)) return;
+    undo.push({ label, before, after, changes });
+    while (undo.length > 50 || undo.reduce((total, entry) => total + entry.changes.size, 0) > MAX_CELLS * 4) undo.shift();
+    redo.length = 0;
+    updateHistoryButtons();
+    updateUnloadWarning();
+  }
+
+  function change(label, action, previous = null) {
+    const before = previous?.before ?? captureLayout();
+    const changes = new Map(previous?.changes);
+    patch = changes;
+    try {
+      return action();
+    } finally {
+      patch = null;
+      const changedRows = new Set();
+      if (previous) for (const key of previous.changes.keys()) changedRows.add(Number(key.split(',')[0]));
+      for (const key of changes.keys()) changedRows.add(Number(key.split(',')[0]));
+      for (const r of changedRows) if (r < rowCount) updateTextOverflow(r);
+      remember(label, before, changes);
+    }
+  }
+
+  function updateHistoryButtons() {
+    byId('undo').disabled = !undo.length;
+    byId('redo').disabled = !redo.length;
+  }
+
+  function restoreChange(reverse) {
+    finishEdit();
+    const entry = (reverse ? undo : redo).pop();
+    if (!entry) return;
+    clearCut();
+    const direction = reverse ? 'before' : 'after';
+    const state = entry[direction];
+    for (const [key, record] of entry.changes) storeValue(key, record[direction]);
+    rowCount = state.rows;
+    columnCount = state.columns;
+    widths.splice(0, widths.length, ...state.widths);
+    wraps.splice(0, wraps.length, ...state.wraps);
+    ({ anchor, focus, active, extraRanges } = state);
+    extraRanges = [...extraRanges];
+    tabStart = null;
+    renderGrid();
+    cells[active.r][active.c].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    (reverse ? redo : undo).push(entry);
+    updateHistoryButtons();
+    updateUnloadWarning();
+    focusSheet();
+    status.textContent = entry.label + (reverse ? 'を元に戻しました。' : 'をやり直しました。');
   }
 
   function clearCut() {
@@ -449,6 +946,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       wraps.push(false);
     }
     renderGrid();
+    updateUnloadWarning();
     return true;
   }
 
@@ -468,13 +966,19 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     if (!editing) return;
     if (commit && editor.value !== valueAt(active.r, active.c)) {
       clearCut();
-      setValue(active.r, active.c, editor.value);
+      change('セル編集', () => setValue(active.r, active.c, editor.value));
     }
     editing = false;
     editor.classList.remove('is-editing');
     editor.value = '';
     positionEditor();
     updateSelectionInfo();
+    updateUnloadWarning();
+  }
+
+  function updateEditorPreview() {
+    byId('cell-value').textContent = editor.value;
+    updateUnloadWarning();
   }
 
   function dataEdge(start, dr, dc) {
@@ -514,7 +1018,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       const nextIndex = (index + offset + width * height) % (width * height);
       const next = horizontal ? { r: range.r1 + Math.floor(nextIndex / width), c: range.c1 + nextIndex % width } :
         { r: range.r1 + nextIndex % height, c: range.c1 + Math.floor(nextIndex / height) };
-      select(anchor, focus, next, next);
+      select(anchor, focus, next, next, true);
       return;
     }
 
@@ -532,19 +1036,36 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
 
   const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
+  function insertDateOrTime(time) {
+    const now = new Date();
+    const twoDigits = value => String(value).padStart(2, '0');
+    const text = time
+      ? `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}`
+      : `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
+    if (editing) {
+      editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
+    } else {
+      clearCut();
+      change(time ? '現在時刻の入力' : '今日の日付の入力', () => setValue(active.r, active.c, text));
+      positionEditor();
+    }
+    updateSelectionInfo();
+    updateUnloadWarning();
+  }
+
   function handleKey(event) {
     if (event.isComposing || event.keyCode === 229) return;
     const { key, shiftKey, altKey } = event;
     const control = event.ctrlKey || event.metaKey;
-    if (control && key.toLowerCase() === 'p' && !altKey && !shiftKey) {
-      event.preventDefault();
-      void readClipboard();
-      return;
-    }
     if (key === 'Escape') {
       event.preventDefault();
-      if (editing) finishEdit(false);
-      else clearCut();
+      if (drag?.fillSource) stopDrag();
+      else if (editing) finishEdit(false);
+      else {
+        clearCut();
+        tabStart = null;
+        select(active, active, active, null);
+      }
       return;
     }
     if (key === 'F6' && !control && !altKey) {
@@ -553,12 +1074,22 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       return;
     }
     if ((altKey && key !== 'Enter') || (control && (key === 'Tab' || key === 'Enter'))) return;
+    if (control && (key === ';' || key === ':')) {
+      event.preventDefault();
+      insertDateOrTime(key === ':' || shiftKey);
+      return;
+    }
+    if (control && key.toLowerCase() === 'e') {
+      event.preventDefault();
+      flashFill();
+      return;
+    }
     if (key === 'Enter' || key === 'Tab') {
       event.preventDefault();
       if (key === 'Enter' && altKey) {
         beginEdit(true);
         editor.setRangeText('\n', editor.selectionStart, editor.selectionEnd, 'end');
-        byId('cell-value').textContent = editor.value;
+        updateEditorPreview();
       } else {
         finishEdit();
         traverse(key, shiftKey);
@@ -566,22 +1097,35 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       return;
     }
     if (editing) return;
-    if (key === 'F2') {
+    if (control && ['z', 'y'].includes(key.toLowerCase())) {
       event.preventDefault();
-      beginEdit(true);
+      restoreChange(key.toLowerCase() === 'z' && !shiftKey);
+      return;
+    }
+    if (control && key.toLowerCase() === 'd') {
+      event.preventDefault();
+      fillDown();
       return;
     }
     if (key === 'Delete' || key === 'Backspace') {
       event.preventDefault();
       clearCut();
-      forRange(rangeOf(), (r, c) => setValue(r, c, ''));
+      change('セルの消去', () => {
+        for (const index of displayedCells) setValue(Math.floor(index / columnCount), index % columnCount, '');
+      });
       positionEditor();
       updateSelectionInfo();
       return;
     }
     if (control && key.toLowerCase() === 'a') {
       event.preventDefault();
-      selectAll();
+      if (event.repeat) return;
+      const region = currentRegion(active);
+      const selected = rangeOf();
+      tabStart = null;
+      if (extraRanges.length || (selected.r1 <= region.r1 && selected.r2 >= region.r2 &&
+          selected.c1 <= region.c1 && selected.c2 >= region.c2)) selectAll();
+      else selectOperationRange([region]);
       return;
     }
     if ((control || shiftKey) && key === ' ') {
@@ -601,8 +1145,190 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       const [dr, dc] = arrows[key];
       next = control ? dataEdge(point, dr, dc) : constrain({ r: point.r + dr, c: point.c + dc });
     }
-    if (shiftKey) select(anchor, next);
+    if (shiftKey) select(anchor, next, anchor, next, true);
     else select(next);
+  }
+
+  function fillDown() {
+    const { r1, r2, c1, c2 } = rangeOf();
+    if (r1 === r2) return;
+    clearCut();
+    change('下方向のコピー', () => forRange({ r1: r1 + 1, r2, c1, c2 },
+      (r, c) => setValue(r, c, valueAt(r1, c))));
+    positionEditor();
+    updateSelectionInfo();
+    status.textContent = '選択範囲の最上行を下へコピーしました。';
+  }
+
+  function fillDestination(source, point) {
+    if (!point) return null;
+    const dr = point.r < source.r1 ? point.r - source.r1 : Math.max(0, point.r - source.r2);
+    const dc = point.c < source.c1 ? point.c - source.c1 : Math.max(0, point.c - source.c2);
+    if (!dr && !dc) return null;
+    if (Math.abs(dr) >= Math.abs(dc)) {
+      return { ...source, r1: dr > 0 ? source.r2 + 1 : point.r, r2: dr > 0 ? point.r : source.r1 - 1 };
+    }
+    return { ...source, c1: dc > 0 ? source.c2 + 1 : point.c, c2: dc > 0 ? point.c : source.c1 - 1 };
+  }
+
+  function showFillPreview(range) {
+    fillPreview.hidden = !range;
+    fillTip.hidden = !range;
+    if (!range) return;
+    const origin = surface.getBoundingClientRect();
+    const first = cells[range.r1][range.c1].getBoundingClientRect();
+    const last = cells[range.r2][range.c2].getBoundingClientRect();
+    Object.assign(fillPreview.style, {
+      top: `${first.top - origin.top}px`, left: `${first.left - origin.left}px`,
+      height: `${last.top + last.height - first.top}px`, width: `${last.left + last.width - first.left}px`,
+    });
+  }
+
+  function fillPattern(source, vertical, lane, incrementSingle, copy = false) {
+    const start = vertical ? source.r1 : source.c1;
+    const end = vertical ? source.r2 : source.c2;
+    const seeds = [];
+    for (let i = start; i <= end; i++) seeds.push(vertical ? valueAt(i, lane) : valueAt(lane, i));
+    if (copy) return index => seeds[((index - start) % seeds.length + seeds.length) % seeds.length];
+    const pattern = tableFill.pattern(seeds, incrementSingle, asNumber);
+    return index => pattern(index - start);
+  }
+
+  function updateFillTip() {
+    const { fillSource: source, fillTarget: target, point } = drag;
+    if (!target || !point) return;
+    const vertical = target.r1 < source.r1 || target.r2 > source.r2;
+    const lane = vertical ? clamp(point.c, source.c1, source.c2) : clamp(point.r, source.r1, source.r2);
+    const value = fillPattern(source, vertical, lane, drag.incrementSingle)(vertical ? point.r : point.c);
+    fillTip.textContent = value || '（空欄）';
+    const { width, height } = fillTip.getBoundingClientRect();
+    fillTip.style.left = Math.max(0, Math.min(drag.x + 14, window.innerWidth - width)) + 'px';
+    const below = drag.y + 18;
+    fillTip.style.top = Math.max(0, below + height <= window.innerHeight ? below : drag.y - height - 8) + 'px';
+  }
+
+  function applyFill(source, destination, incrementSingle = false, mode = 'auto', previous = null) {
+    const vertical = destination.r1 < source.r1 || destination.r2 > source.r2;
+    const laneStart = vertical ? source.c1 : source.r1;
+    const laneEnd = vertical ? source.c2 : source.r2;
+    const first = vertical ? destination.r1 : destination.c1;
+    const last = vertical ? destination.r2 : destination.c2;
+    const originalValue = (r, c) => previous?.changes.get(cellKey(r, c))?.before ?? valueAt(r, c);
+    const read = vertical ? originalValue : (index, lane) => originalValue(lane, index);
+    const updates = [];
+    for (let lane = laneStart; lane <= laneEnd; lane++) {
+      let fill;
+      if (mode === 'flash') {
+        const examples = [];
+        const seedStart = vertical ? source.r1 : source.c1;
+        const seedEnd = vertical ? source.r2 : source.c2;
+        for (let i = seedStart; i <= seedEnd; i++) {
+          const text = read(i, lane);
+          if (text) examples.push({ row: i, text });
+        }
+        const neighbors = Array.from({length: vertical ? columnCount : rowCount}, (_, i) => i)
+          .filter(i => (i < laneStart || i > laneEnd) && examples.some(e => read(e.row, i)))
+          .sort((a,b) => Math.abs(a-lane) - Math.abs(b-lane)).slice(0, 8);
+        if (!examples.length || !neighbors.length) continue;
+        fill = tableFill.findRule(examples.slice(0, 12), neighbors, read, [first, last]);
+        if (!fill || !examples.every(e => fill(e.row) === e.text)) continue;
+      } else {
+        fill = fillPattern(source, vertical, lane, incrementSingle, mode === 'copy');
+      }
+      for (let i = first; i <= last; i++) {
+        if (mode === 'flash' && read(i, lane) !== '') continue;
+        const value = fill(i);
+        if (value != null) updates.push(vertical ? [i, lane, value] : [lane, i, value]);
+      }
+    }
+    if (!updates.length) {
+      status.textContent = '入力例から補完できる空欄がありません。';
+      return;
+    }
+    clearCut();
+    if (previous) undo.pop();
+    change('オートフィル', () => {
+      if (previous) {
+        for (const [key, record] of previous.changes) {
+          const [r, c] = key.split(',').map(Number);
+          setValue(r, c, record.before);
+        }
+      }
+      for (const [r,c,value] of updates) setValue(r,c,value);
+      select({ r: Math.min(source.r1, destination.r1), c: Math.min(source.c1, destination.c1) },
+        { r: Math.max(source.r2, destination.r2), c: Math.max(source.c2, destination.c2) }, active, null);
+    }, previous);
+    updateHistoryButtons();
+    updateUnloadWarning();
+    status.textContent = '選択範囲の値を補完しました。';
+  }
+
+  function fillToNeighbor() {
+    if (extraRanges.length || editing) return;
+    const source = rangeOf();
+    for (const neighbor of [source.c1 - 1, source.c2 + 1]) {
+      if (neighbor < 0 || neighbor >= columnCount) continue;
+      let end = source.r2;
+      while (end + 1 < rowCount && valueAt(end + 1, neighbor) !== '') end++;
+      if (end > source.r2) {
+        applyFill(source, { ...source, r1: source.r2 + 1, r2: end });
+        return;
+      }
+    }
+    status.textContent = '隣の列の下に値を入力するか、右下のハンドルをドラッグしてください。';
+  }
+
+  function flashFill() {
+    finishEdit();
+    const column = active.c;
+    const used = new Set();
+    const examples = [];
+    for (const [key, text] of values) {
+      const [r, c] = key.split(',').map(Number);
+      if (c === column) examples.push({ row: r, text });
+      else used.add(c);
+    }
+    const columns = [...used].sort((a, b) => Math.abs(a - column) - Math.abs(b - column) || a - b).slice(0, 8);
+    const hasSource = row => columns.some(c => valueAt(row, c).trim());
+    examples.sort((a, b) => Math.abs(a.row - active.r) - Math.abs(b.row - active.r) || a.row - b.row);
+    const sample = examples.find(({ row }) => hasSource(row));
+    if (!sample) {
+      status.textContent = '補完先の列に、隣の値から作った入力例を入れてください。';
+      return;
+    }
+    let first = sample.row;
+    let last = sample.row;
+    while (first > 0 && hasSource(first - 1)) first--;
+    while (last + 1 < rowCount && hasSource(last + 1)) last++;
+    const nearby = examples.filter(({ row }) => row >= first && row <= last);
+    const blanks = [];
+    for (let r = first; r <= last; r++) if (valueAt(r, column) === '') blanks.push(r);
+    if (!blanks.length) {
+      status.textContent = '補完する空欄がありません。';
+      return;
+    }
+    const fit = entries => {
+      const rule = tableFill.findRule(entries.slice(0, 12), columns, valueAt, blanks.slice(0, 3));
+      return rule && entries.every(({ row, text }) => rule(row) === text) ? rule : null;
+    };
+    let rule = fit(nearby);
+    if (!rule && sample.row !== 0 && nearby.some(({ row }) => row === 0)) rule = fit(nearby.filter(({ row }) => row !== 0));
+    if (!rule) {
+      status.textContent = '入力例に一致する規則が見つかりません。例を追加してください。';
+      return;
+    }
+    const fills = blanks.map(row => [row, rule(row)]).filter(([, value]) => value !== null && value !== '');
+    if (!fills.length) {
+      status.textContent = 'この規則で補完できる空欄がありません。';
+      return;
+    }
+    clearCut();
+    change('フラッシュフィル', () => {
+      for (const [row, value] of fills) setValue(row, column, value);
+      select({ r: first, c: column }, { r: last, c: column }, { r: fills[0][0], c: column }, null);
+    });
+    focusSheet();
+    status.textContent = `フラッシュフィルで ${fills.length} セルを補完しました。`;
   }
 
   function quoteCell(text, delimiter) {
@@ -620,7 +1346,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     return rows.join(lineBreak);
   }
 
-  function fromTsv(text) {
+  function parseDelimited(text, delimiter = '\t') {
     const result = [];
     let row = [];
     let value = '';
@@ -638,7 +1364,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       } else if (char === '"' && fieldStart) {
         quoted = true;
         fieldStart = false;
-      } else if (char === '\t' || char === '\n') {
+      } else if (char === delimiter || char === '\n') {
         row.push(value);
         value = '';
         fieldStart = true;
@@ -651,13 +1377,14 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
         fieldStart = false;
       }
     }
-    if (quoted) return text.replace(/\n$/, '').split('\n').map((line) => line.split('\t'));
+    if (quoted) return text.replace(/\n$/, '').split('\n').map((line) => line.split(delimiter));
     if (row.length || !fieldStart || !text.endsWith('\n')) result.push([...row, value]);
     return result;
   }
 
-  function pasteCells(text, range = rangeOf()) {
-    const matrix = fromTsv(text);
+  function pasteCells(text, ranges = selectionRanges()) {
+    const matrix = parseDelimited(text);
+    const range = ranges.at(-1);
     const sourceRows = matrix.length;
     const sourceColumns = matrix.reduce((max, row) => Math.max(max, row.length), 0);
     const targetRows = range.r2 - range.r1 + 1;
@@ -665,18 +1392,35 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     const repeat = targetRows % sourceRows === 0 && targetColumns % sourceColumns === 0;
     const moving = pendingCut && pendingCut.text === text.replace(/\r\n?/g, '\n') &&
       delimitedText(pendingCut.range) === pendingCut.text;
+    if (!moving && ranges.length > 1 && sourceRows === 1 && sourceColumns === 1) {
+      clearCut();
+      change('貼り付け', () => {
+        for (const index of selectedCells(ranges)) {
+          setValue(Math.floor(index / columnCount), index % columnCount, matrix[0][0]);
+        }
+      });
+      positionEditor();
+      updateSelectionInfo();
+      focusSheet();
+      status.textContent = '選択した範囲に貼り付けました。';
+      return;
+    }
     const r2 = range.r1 + (repeat && !moving ? targetRows : sourceRows) - 1;
     const c2 = range.c1 + (repeat && !moving ? targetColumns : sourceColumns) - 1;
-    if (!grow(r2 + 1, c2 + 1)) return;
-    if (moving) forRange(pendingCut.range, (r, c) => setValue(r, c, ''));
-    clearCut();
-    forRange({ r1: range.r1, c1: range.c1, r2, c2 }, (r, c) => {
-      const row = matrix[(r - range.r1) % sourceRows];
-      setValue(r, c, row[(c - range.c1) % sourceColumns] ?? '');
+    const pasted = change(moving ? '切り取りの移動' : '貼り付け', () => {
+      if (!grow(r2 + 1, c2 + 1)) return false;
+      if (moving) forRange(pendingCut.range, (r, c) => setValue(r, c, ''));
+      clearCut();
+      forRange({ r1: range.r1, c1: range.c1, r2, c2 }, (r, c) => {
+        const row = matrix[(r - range.r1) % sourceRows];
+        setValue(r, c, row[(c - range.c1) % sourceColumns] ?? '');
+      });
+      tabStart = null;
+      const start = { r: range.r1, c: range.c1 };
+      select(start, { r: r2, c: c2 }, start, start);
+      return true;
     });
-    tabStart = null;
-    const start = { r: range.r1, c: range.c1 };
-    select(start, { r: r2, c: c2 }, start, start);
+    if (!pasted) return;
     focusSheet();
     status.textContent = moving ? '選択範囲を移動しました。' : '貼り付けました。';
   }
@@ -717,15 +1461,15 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
 
   async function readClipboard() {
     if (pendingPaste) return;
-    const range = rangeOf();
+    const ranges = selectionRanges();
     const inEditor = editing;
     const originalCell = active;
     const apply = (text) => {
       if (!inEditor) {
-        pasteCells(text, range);
+        pasteCells(text, ranges);
       } else if (editing && sameCell(active, originalCell)) {
         editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
-        byId('cell-value').textContent = editor.value;
+        updateEditorPreview();
       }
     };
     pendingPaste = { apply, inEditor };
@@ -748,6 +1492,213 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     columns[c].style.width = `${widths[c]}px`;
   }
 
+  function replaceValues(next) {
+    for (const key of values.keys()) if (!next.has(key)) storeValue(key, '');
+    for (const [key, value] of next) storeValue(key, value);
+  }
+
+  function remapAxis(axis, order) {
+    const destinations = new Map();
+    order.forEach((index, position) => { if (index !== null) destinations.set(index, position); });
+    const moved = new Map();
+    for (const [key, value] of values) {
+      const [r, c] = key.split(',').map(Number);
+      const index = destinations.get(axis === 'r' ? r : c);
+      if (index !== undefined) moved.set(axis === 'r' ? cellKey(index, c) : cellKey(r, index), value);
+    }
+    replaceValues(moved);
+    if (axis === 'r') rowCount = order.length;
+    else {
+      widths.splice(0, widths.length, ...order.map(c => widths[c] ?? DEFAULT_WIDTH));
+      wraps.splice(0, wraps.length, ...order.map(c => wraps[c] ?? false));
+      columnCount = order.length;
+    }
+  }
+
+  function resetSelection(point, start = point, end = start) {
+    tabStart = null;
+    extraRanges = [];
+    active = constrain(point);
+    anchor = constrain(start);
+    focus = constrain(end);
+    renderGrid();
+    cells[active.r][active.c].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function editAxis(axis, insert) {
+    const indices = selectedAxis(axis);
+    const index = indices[0];
+    const isRow = axis === 'r';
+    const size = isRow ? rowCount : columnCount;
+    const otherSize = isRow ? columnCount : rowCount;
+    if (insert && (size + indices.length) * otherSize > MAX_CELLS) {
+      status.textContent = '表の上限は 50,000 セルです。';
+      return;
+    }
+    const original = Array.from({ length: size }, (_, i) => i);
+    const selected = new Set(indices);
+    const order = insert ? [...original.slice(0, index), ...Array(indices.length).fill(null), ...original.slice(index)] :
+      original.filter(i => !selected.has(i));
+    const label = (isRow ? '行' : '列') + (insert ? 'の挿入' : 'の削除');
+    clearCut();
+    change(label, () => {
+      remapAxis(axis, order.length ? order : [null]);
+      resetSelection(isRow ? { r: index, c: active.c } : { r: active.r, c: index });
+    });
+    status.textContent = `${indices.length} ${isRow ? '行' : '列'}を${insert ? '挿入' : '削除'}しました。`;
+  }
+
+  function operationRanges() {
+    const ranges = selectionRanges();
+    if (ranges.length > 1 || !single(ranges[0])) return ranges;
+    return [currentRegion(active)];
+  }
+
+  function currentRegion({ r, c }) {
+    let r1 = r, r2 = r, c1 = c, c2 = c;
+    function hasRow(r) {
+      if (r < 0 || r >= rowCount) return false;
+      for (let c = c1; c <= c2; c++) if (valueAt(r, c) !== '') return true;
+      return false;
+    }
+    function hasColumn(c) {
+      if (c < 0 || c >= columnCount) return false;
+      for (let r = r1; r <= r2; r++) if (valueAt(r, c) !== '') return true;
+      return false;
+    }
+    for (;;) {
+      const top = hasRow(r1 - 1), bottom = hasRow(r2 + 1);
+      const left = hasColumn(c1 - 1), right = hasColumn(c2 + 1);
+      if (!(top || bottom || left || right)) break;
+      if (top) r1--;
+      if (bottom) r2++;
+      if (left) c1--;
+      if (right) c2++;
+    }
+    return { r1, r2, c1, c2 };
+  }
+
+  function rangeDescription(ranges) {
+    return ranges.map(({r1,c1,r2,c2}) => cellName(r1,c1) + '–' + cellName(r2,c2)).join('、');
+  }
+
+  function selectOperationRange(ranges) {
+    if (ranges.length === 1) {
+      const {r1,c1,r2,c2} = ranges[0];
+      select({r:r1,c:c1}, {r:r2,c:c2}, active, null);
+    }
+  }
+
+  function sortRows(column, descending) {
+    const ranges = operationRanges();
+    const rows = new Map();
+    const headers = new Set();
+    for (const range of ranges) {
+      if (rangeHeader.checked) headers.add(range.r1);
+      forRange(range, (r,c) => {
+        if (!rows.has(r)) rows.set(r, new Set());
+        rows.get(r).add(c);
+      });
+    }
+    // Rows can exchange values only when they have the same selected columns.
+    const groups = new Map();
+    for (const r of [...rows.keys()].sort((a,b) => a-b)) {
+      if (headers.has(r)) continue;
+      const columns = [...rows.get(r)].sort((a,b) => a-b);
+      const key = columns.join(',');
+      if (!groups.has(key)) groups.set(key, {columns, indices: []});
+      groups.get(key).indices.push(r);
+    }
+    const collator = new Intl.Collator('ja', { numeric: true });
+    const compare = (a, b) => {
+      const first = valueAt(a, column);
+      const second = valueAt(b, column);
+      if (!first || !second) return Number(!first) - Number(!second);
+      const x = asNumber(first);
+      const y = asNumber(second);
+      const result = x !== null && y !== null ? x - y :
+        x === null && y === null ? collator.compare(first, second) : Number(x === null) - Number(y === null);
+      return descending ? -result : result;
+    };
+    clearCut();
+    change('並べ替え', () => {
+      for (const {columns, indices} of groups.values()) {
+        const sorted = [...indices].sort(compare);
+        const data = sorted.map(r => columns.map(c => valueAt(r,c)));
+        indices.forEach((r,i) => columns.forEach((c,j) => setValue(r,c,data[i][j])));
+        const position = sorted.indexOf(active.r);
+        if (position >= 0 && columns.includes(column)) active = {r:indices[position], c:column};
+      }
+      selectOperationRange(ranges);
+      paintSelection();
+    });
+    status.textContent = descending ? '降順に並べ替えました。' : '昇順に並べ替えました。';
+  }
+
+  function moveColumn(from, to) {
+    if (from === to || to < 0 || to >= columnCount) return;
+    const order = Array.from({ length: columnCount }, (_, c) => c);
+    order.splice(from, 1);
+    order.splice(to, 0, from);
+    clearCut();
+    change('列の移動', () => {
+      remapAxis('c', order);
+      resetSelection({ r: active.r, c: to });
+      selectColumn(to);
+    });
+    status.textContent = '列を移動しました。';
+  }
+
+  function detectDelimiter(text) {
+    let quoted = false;
+    let fieldStart = true;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') i++;
+        else if (char === '"') quoted = false;
+      } else if (char === '\t') return '\t';
+      else if (char === '"' && fieldStart) {
+        quoted = true;
+        fieldStart = false;
+      } else fieldStart = char === ',' || char === '\n' || char === '\r';
+    }
+    return ',';
+  }
+
+  function importTable(text, format) {
+    text = text.replace(/^\uFEFF/, '');
+    if (!text.trim()) {
+      status.textContent = '表にするデータを貼り付けてください。';
+      return;
+    }
+    const delimiter = format === 'auto' ? detectDelimiter(text) : (format === 'tsv' ? '\t' : ',');
+    const matrix = parseDelimited(text, delimiter);
+    const dataRows = Math.max(1, matrix.length);
+    const dataColumns = matrix.reduce((max, row) => Math.max(max, row.length), 1);
+    if (dataRows * dataColumns > MAX_CELLS) {
+      status.textContent = '表の上限は 50,000 セルです。';
+      return;
+    }
+    const rows = Math.max(DEFAULT_ROWS, dataRows);
+    const cols = Math.max(DEFAULT_COLUMNS, dataColumns);
+    const pad = rows * cols <= MAX_CELLS;
+    clearCut();
+    change('表の作成', () => {
+      const next = new Map();
+      matrix.forEach((row, r) => row.forEach((value, c) => {
+        if (value !== '') next.set(cellKey(r, c), value);
+      }));
+      replaceValues(next);
+      rowCount = pad ? rows : dataRows;
+      columnCount = pad ? cols : dataColumns;
+      widths.splice(0, widths.length, ...Array(columnCount).fill(DEFAULT_WIDTH));
+      wraps.splice(0, wraps.length, ...Array(columnCount).fill(false));
+      resetSelection(firstCell);
+    });
+    status.textContent = '貼り付けたデータから表を作成しました。';
+  }
+
   function fitColumn(c) {
     const contents = cells.map((_, r) => valueAt(r, c)).filter(Boolean);
     let width = DEFAULT_WIDTH;
@@ -763,7 +1714,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       width = Math.ceil(probe.getBoundingClientRect().width + spacing);
       probe.remove();
     }
-    setColumnWidth(c, width);
+    change('列幅の自動調整', () => setColumnWidth(c, width));
     resizeGrid();
     positionEditor();
     updateSelectionInfo();
@@ -774,14 +1725,16 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     select(firstCell, { r: rowCount - 1, c: columnCount - 1 }, firstCell, null);
   }
 
-  function selectColumn(c) {
+  function selectColumn(c, add = false) {
     tabStart = null;
-    select({ r: 0, c }, { r: rowCount - 1, c }, { r: active.r, c }, null);
+    if (add) extraRanges.push(rangeOf());
+    select({ r: 0, c }, { r: rowCount - 1, c }, { r: active.r, c }, null, add);
   }
 
-  function selectRow(r) {
+  function selectRow(r, add = false) {
     tabStart = null;
-    select({ r, c: 0 }, { r, c: columnCount - 1 }, { r, c: active.c }, null);
+    if (add) extraRanges.push(rangeOf());
+    select({ r, c: 0 }, { r, c: columnCount - 1 }, { r, c: active.c }, null, add);
   }
 
   function pointAt(element) {
@@ -792,22 +1745,41 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   }
 
   viewport.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target === editor) return;
+    if (event.target === editor) return;
+    // Some browsers report Control-click as a secondary button press.
+    if (event.button !== 0 && !(event.ctrlKey && event.button === 2)) return;
+    if (event.target === fillHandle) {
+      event.preventDefault();
+      drag = { pointer: event.pointerId, fillSource: rangeOf() };
+      fillHandle.setPointerCapture(event.pointerId);
+      focusSheet();
+      return;
+    }
     const handle = event.target.closest('[data-resize]');
     const point = pointAt(event.target);
-    if (!handle && !point) return;
+    if (!point && !(event.button === 0 && handle)) return;
     event.preventDefault();
     finishEdit();
     tabStart = null;
     if (handle) {
       const c = Number(handle.dataset.resize);
-      drag = { pointer: event.pointerId, c, x: event.clientX, width: widths[c] };
+      drag = { pointer: event.pointerId, c, x: event.clientX, width: widths[c], before: captureLayout() };
     } else {
-      if (event.shiftKey) select(anchor, point, anchor, null);
-      else select(point, point, point, null);
+      if (event.shiftKey) select(anchor, point, anchor, null, true);
+      else {
+        const add = event.ctrlKey || event.metaKey;
+        if (add) extraRanges.push(rangeOf());
+        select(point, point, point, null, add);
+      }
       drag = { pointer: event.pointerId };
     }
     focusSheet();
+  });
+
+  viewport.addEventListener('contextmenu', (event) => {
+    if (drag?.fillSource || (event.ctrlKey && (event.target === fillHandle || pointAt(event.target)))) {
+      event.preventDefault();
+    }
   });
 
   function extendDrag() {
@@ -825,17 +1797,74 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     const scrollTop = viewport.scrollTop;
     const scrollLeft = viewport.scrollLeft;
     if (dx || dy) viewport.scrollBy(dx, dy);
-    const point = pointAt(document.elementFromPoint(x, y));
-    if (point && !sameCell(point, focus)) select(anchor, point, active, null);
+    const hit = document.elementFromPoint(x, y);
+    const point = pointAt(hit);
+    if (drag.fillSource) {
+      drag.point = point;
+      drag.fillTarget = fillDestination(drag.fillSource, point);
+      showFillPreview(drag.fillTarget);
+      updateFillTip();
+    } else if (point && !sameCell(point, focus)) select(anchor, point, active, null, true);
     if (viewport.scrollTop !== scrollTop || viewport.scrollLeft !== scrollLeft) {
       dragFrame = requestAnimationFrame(extendDrag);
     }
   }
 
-  function stopDrag() {
+  const fillMenu = byId('fill-menu');
+  let pendingFill = null;
+
+  function closeFillMenu() {
+    fillMenu.hidden = true;
+    pendingFill = null;
+  }
+
+  fillMenu.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !pendingFill) return;
+    const { fillSource, fillTarget, entry } = pendingFill;
+    closeFillMenu();
+    if (!entry || undo.at(-1) === entry) {
+      applyFill(fillSource, fillTarget, button.value === 'series', button.value, entry);
+    }
+    focusSheet();
+  });
+
+  window.addEventListener('pointerdown', event => {
+    if (pendingFill && !fillMenu.contains(event.target)) closeFillMenu();
+  }, true);
+  window.addEventListener('keydown', event => {
+    if (!pendingFill) return;
+    if (fillMenu.contains(event.target) && ['Enter', ' '].includes(event.key)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      focusSheet();
+    }
+    closeFillMenu();
+  }, true);
+  window.addEventListener('wheel', closeFillMenu, { passive: true });
+  window.addEventListener('blur', closeFillMenu);
+
+  function stopDrag(releaseEvent = null) {
+    const previous = drag;
     drag = null;
     if (dragFrame) cancelAnimationFrame(dragFrame);
     dragFrame = 0;
+    if (previous?.before) remember('列幅の変更', previous.before);
+    if (previous?.fillSource) {
+      showFillPreview(null);
+      if (fillHandle.hasPointerCapture(previous.pointer)) fillHandle.releasePointerCapture(previous.pointer);
+      if (releaseEvent && previous.fillTarget) {
+        const lastEntry = undo.at(-1);
+        applyFill(previous.fillSource, previous.fillTarget, releaseEvent.ctrlKey || releaseEvent.metaKey);
+        const entry = undo.at(-1);
+        pendingFill = { ...previous, entry: entry === lastEntry ? null : entry };
+        fillMenu.hidden = false;
+        const { width, height } = fillMenu.getBoundingClientRect();
+        fillMenu.style.left = clamp(releaseEvent.clientX + 8, 0, Math.max(0, window.innerWidth - width)) + 'px';
+        fillMenu.style.top = clamp(releaseEvent.clientY + 8, 0, Math.max(0, window.innerHeight - height)) + 'px';
+      }
+    }
   }
 
   window.addEventListener('pointermove', (event) => {
@@ -845,29 +1874,81 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       resizeGrid();
       positionEditor();
       updateSelectionInfo();
+      updateUnloadWarning();
       return;
     }
+    drag.incrementSingle = event.ctrlKey || event.metaKey;
     drag.x = event.clientX;
     drag.y = event.clientY;
     if (!dragFrame) extendDrag();
   });
 
-  for (const name of ['pointerup', 'pointercancel']) {
-    window.addEventListener(name, (event) => {
-      if (drag?.pointer === event.pointerId) stopDrag();
+  for (const name of ['keydown', 'keyup']) {
+    window.addEventListener(name, event => {
+      if (!drag?.fillTarget || (event.key !== 'Control' && event.key !== 'Meta')) return;
+      drag.incrementSingle = event.ctrlKey || event.metaKey;
+      updateFillTip();
     });
   }
-  window.addEventListener('blur', stopDrag);
+  for (const name of ['pointerup', 'pointercancel']) {
+    window.addEventListener(name, (event) => {
+      if (drag?.pointer === event.pointerId) stopDrag(name === 'pointerup' ? event : null);
+    });
+  }
+  window.addEventListener('blur', () => stopDrag());
+  fillHandle.addEventListener('lostpointercapture', (event) => {
+    if (drag?.fillSource && drag.pointer === event.pointerId) stopDrag();
+  });
+  fillHandle.addEventListener('dblclick', (event) => {
+    event.preventDefault();
+    stopDrag();
+    fillToNeighbor();
+  });
 
   grid.addEventListener('click', (event) => {
     const header = event.target.closest('th');
     if (!header || event.target.closest('[data-resize]')) return;
     finishEdit();
+    const add = event.ctrlKey || event.metaKey;
     if (header.hasAttribute('data-corner')) selectAll();
-    else if (header.hasAttribute('data-column')) selectColumn(Number(header.dataset.column));
-    else if (header.hasAttribute('data-row')) selectRow(Number(header.dataset.row));
+    else if (header.hasAttribute('data-column')) selectColumn(Number(header.dataset.column), add);
+    else if (header.hasAttribute('data-row')) selectRow(Number(header.dataset.row), add);
     focusSheet();
   });
+
+  function clearColumnDrop() {
+    draggedColumn = null;
+    dropHeader?.classList.remove('column-drop');
+    dropHeader = null;
+  }
+
+  grid.addEventListener('dragstart', (event) => {
+    const header = event.target.closest('[data-column]');
+    if (!header) return;
+    draggedColumn = Number(header.dataset.column);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', columnName(draggedColumn));
+  });
+  grid.addEventListener('dragover', (event) => {
+    const header = event.target.closest('[data-column]');
+    if (draggedColumn === null || !header) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    dropHeader?.classList.remove('column-drop');
+    dropHeader = header;
+    header.classList.add('column-drop');
+  });
+  grid.addEventListener('drop', (event) => {
+    const header = event.target.closest('[data-column]');
+    if (draggedColumn === null || !header) return;
+    event.preventDefault();
+    const from = draggedColumn;
+    clearColumnDrop();
+    finishEdit();
+    moveColumn(from, Number(header.dataset.column));
+    focusSheet();
+  });
+  grid.addEventListener('dragend', clearColumnDrop);
 
   grid.addEventListener('dblclick', (event) => {
     const handle = event.target.closest('[data-resize]');
@@ -891,7 +1972,7 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   editor.addEventListener('compositionstart', () => beginEdit());
   editor.addEventListener('input', () => {
     if (editor.value) beginEdit();
-    byId('cell-value').textContent = editor.value;
+    updateEditorPreview();
   });
   editor.addEventListener('blur', () => {
     if (!pendingPaste?.inEditor) finishEdit();
@@ -913,21 +1994,16 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   byId('copy').addEventListener('click', () => void writeClipboard('copy'));
   byId('cut').addEventListener('click', () => void writeClipboard('cut'));
   byId('paste').addEventListener('click', () => void readClipboard());
-  byId('add-rows').addEventListener('click', () => {
-    grow(rowCount + 20, columnCount);
-    focusSheet();
-  });
-  byId('add-columns').addEventListener('click', () => {
-    grow(rowCount, columnCount + 4);
-    focusSheet();
-  });
+  byId('undo').addEventListener('click', () => restoreChange(true));
+  byId('redo').addEventListener('click', () => restoreChange(false));
   wrapButton.addEventListener('click', () => {
-    const { c1, c2 } = rangeOf();
     const wrap = wrapButton.getAttribute('aria-pressed') !== 'true';
-    for (let c = c1; c <= c2; c++) {
-      wraps[c] = wrap;
-      for (const row of cells) row[c].classList.toggle('wrap-cell', wrap);
-    }
+    change('折り返しの変更', () => {
+      for (const c of selectedAxis('c')) {
+        wraps[c] = wrap;
+        for (const row of cells) row[c].classList.toggle('wrap-cell', wrap);
+      }
+    });
     positionEditor();
     updateSelectionInfo();
     focusSheet();
@@ -935,8 +2011,9 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
   widthInput.addEventListener('change', () => {
     const width = Number(widthInput.value);
     if (widthInput.value !== '' && Number.isFinite(width)) {
-      const { c1, c2 } = rangeOf();
-      for (let c = c1; c <= c2; c++) setColumnWidth(c, width);
+      change('列幅の変更', () => {
+        for (const c of selectedAxis('c')) setColumnWidth(c, width);
+      });
       resizeGrid();
       positionEditor();
     }
@@ -947,6 +2024,47 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
       event.preventDefault();
       focusSheet();
     }
+  });
+
+  function bindHeaderOption(input) {
+    input.addEventListener('change', () => {
+      rangeHeader.checked = input.checked;
+      updateUnloadWarning();
+    });
+  }
+  headerOptions.forEach(bindHeaderOption);
+  const operations = {
+    'insert-rows': () => editAxis('r', true),
+    'delete-rows': () => editAxis('r', false),
+    'insert-columns': () => editAxis('c', true),
+    'delete-columns': () => editAxis('c', false),
+    'sort-asc': () => sortRows(active.c, false),
+    'sort-desc': () => sortRows(active.c, true),
+    'move-left': () => moveColumn(active.c, active.c - 1),
+    'move-right': () => moveColumn(active.c, active.c + 1),
+  };
+  for (const [id, run] of Object.entries(operations)) {
+    byId(id).addEventListener('click', () => {
+      finishEdit();
+      run();
+      focusSheet();
+    });
+  }
+
+  const importDialog = byId('import-dialog');
+  const importText = byId('import-text');
+  byId('open-import').addEventListener('click', () => {
+    finishEdit();
+    importText.value = '';
+    importDialog.returnValue = 'cancel';
+    importDialog.showModal();
+    importText.focus();
+  });
+  importDialog.addEventListener('close', () => {
+    if (importDialog.returnValue === 'import') {
+      importTable(importText.value, byId('import-format').value);
+    }
+    focusSheet();
   });
 
   function tableTitle() {
@@ -973,30 +2091,72 @@ dialog textarea { display: block; width: 100%; margin: .65rem 0; padding: .55rem
     const name = tableTitle();
     snapshot.querySelector('title').textContent = name;
     snapshot.querySelector('#sheet-title').setAttribute('value', name);
-    const data = { title: name, rows: rowCount, columns: columnCount, widths, wraps, values: Array.from(values) };
+    const data = { title: name, header: rangeHeader.checked, ...sheetLayout(), values: Array.from(values) };
     snapshot.querySelector('#sheet-data').textContent = JSON.stringify(data).replaceAll('<', '\\u003c');
     download('<!doctype html>\n' + snapshot.outerHTML, 'text/html;charset=utf-8', 'html');
+    markSaved();
     status.textContent = '編集できる HTML を保存しました。';
   }
 
-  function exportDelimited(format) {
+  const exportDialog = byId('export-dialog');
+  byId('open-export').addEventListener('click', () => {
     finishEdit();
-    const csv = format === 'csv';
-    const { r, c } = lastUsedCell();
-    const range = { r1: 0, c1: 0, r2: r, c2: c };
-    const text = values.size ? delimitedText(range, csv ? ',' : '\t', csv ? '\r\n' : '\n') : '';
-    if (csv) download('\uFEFF' + text, 'text/csv;charset=utf-8', format);
-    else download(text, 'text/tab-separated-values;charset=utf-8', format);
-    status.textContent = `${format.toUpperCase()} を保存しました。`;
+    const ranges = operationRanges();
+    selectOperationRange(ranges);
+    byId('export-range').textContent = rangeDescription(ranges);
+    byId('export-header').checked = rangeHeader.checked;
+    exportDialog.returnValue = 'cancel';
+    exportDialog.showModal();
+  });
+
+  function exportText(range, format) {
+    if (format !== 'md') return delimitedText(range, format === 'csv' ? ',' : '\t', format === 'csv' ? '\r\n' : '\n');
+    const rows = [];
+    for (let r = range.r1; r <= range.r2; r++) {
+      const row = [];
+      for (let c = range.c1; c <= range.c2; c++) {
+        row.push(valueAt(r,c).replaceAll('&','&amp;').replaceAll('<','&lt;')
+          .replaceAll('\\','\\\\').replaceAll('|','\\|').replace(/\r\n?|\n/g,'<br>'));
+      }
+      rows.push(row);
+    }
+    const width = range.c2 - range.c1 + 1;
+    const header = rangeHeader.checked ? rows.shift() : Array(width).fill('');
+    return [header, Array(width).fill('---'), ...rows].map(row => '| ' + row.join(' | ') + ' |').join('\n');
   }
+
+  exportDialog.addEventListener('close', async () => {
+    focusSheet();
+    if (exportDialog.returnValue !== 'export') return;
+    const choices = new FormData(exportDialog.querySelector('form'));
+    const format = choices.get('export-format');
+    const text = selectionRanges().map(range => exportText(range, format))
+      .join(format === 'csv' ? '\r\n\r\n' : '\n\n');
+    if (choices.get('export-target') === 'clipboard') {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = '選択範囲をコピーしました。';
+      } catch {
+        status.textContent = 'クリップボードに書き込めませんでした。';
+      }
+    } else {
+      const types = {csv:'text/csv', tsv:'text/tab-separated-values', md:'text/markdown'};
+      download(format === 'csv' ? '\uFEFF' + text : text, types[format] + ';charset=utf-8', format);
+      status.textContent = '選択範囲を書き出しました。';
+    }
+  });
 
   title.value = saved.title || DEFAULT_TITLE;
   document.title = tableTitle();
-  title.addEventListener('input', () => { document.title = tableTitle(); });
+  markSaved();
+  title.addEventListener('input', () => {
+    document.title = tableTitle();
+    updateUnloadWarning();
+  });
+  byId('new-window').addEventListener('click', () => window.open(NEW_TABLE_HASH, '_blank', 'popup,noopener'));
   byId('export').addEventListener('click', exportHtml);
-  byId('export-csv').addEventListener('click', () => exportDelimited('csv'));
-  byId('export-tsv').addEventListener('click', () => exportDelimited('tsv'));
   renderGrid();
+  focusSheet();
 })();
 </script>
 </body>
