@@ -120,6 +120,15 @@ li + li { margin-top: .35rem; }
       </div>
     </article>
     <article class="tool">
+      <h2>OneDrive ファイル名コピー</h2>
+      <p class="tool-description">OneDrive で選択したファイル名を改行区切りでコピー。</p>
+      <p class="tool-updated">最終更新日 <time datetime="2026-12-10">2026-12-10</time></p>
+      <div class="tool-actions">
+        <a class="bookmarklet" href="javascript:(async%20()%20%3D%3E%20%7B%0A%20%20const%20rows%20%3D%20document.querySelectorAll(%27%5Brole%3D%22row%22%5D%5Baria-selected%3D%22true%22%5D%2C%20%5Bdata-automationid%3D%22DetailsRow%22%5D%5Baria-selected%3D%22true%22%5D%27)%3B%0A%20%20const%20names%20%3D%20new%20Set()%3B%0A%20%20for%20(const%20row%20of%20rows)%20%7B%0A%20%20%20%20const%20field%20%3D%20row.querySelector(%27%5Bdata-automationid%3D%22name%22%5D%2C%20%5Bdata-automationid%3D%22DetailsRowFileName%22%5D%2C%20%5Bdata-automationid%3D%22FieldRenderer-name%22%5D%27)%3B%0A%20%20%20%20const%20value%20%3D%20field%3F.innerText%3F.trim()%20%7C%7C%20field%3F.getAttribute(%27title%27)%3F.trim()%20%7C%7C%20row.innerText.trim()%3B%0A%20%20%20%20if%20(value)%20names.add(value.split(%2F%5Cn%2F)%5B0%5D.trim())%3B%0A%20%20%7D%0A%20%20if%20(!names.size)%20%7B%0A%20%20%20%20alert(%27No%20selected%20file%20names%20were%20found.%20Select%20files%20in%20the%20OneDrive%20list%20and%20try%20again.%27)%3B%0A%20%20%20%20return%3B%0A%20%20%7D%0A%0A%20%20const%20text%20%3D%20%5B...names%5D.join(%27%5Cn%27)%3B%0A%20%20try%20%7B%0A%20%20%20%20await%20navigator.clipboard.writeText(text)%3B%0A%20%20%7D%20catch%20%7B%0A%20%20%20%20const%20input%20%3D%20document.createElement(%27textarea%27)%3B%0A%20%20%20%20input.value%20%3D%20text%3B%0A%20%20%20%20input.style.cssText%20%3D%20%27position%3Afixed%3Bopacity%3A0%27%3B%0A%20%20%20%20document.body.append(input)%3B%0A%20%20%20%20try%20%7B%0A%20%20%20%20%20%20input.select()%3B%0A%20%20%20%20%20%20if%20(!document.execCommand(%27copy%27))%20throw%20new%20Error()%3B%0A%20%20%20%20%7D%20catch%20%7B%0A%20%20%20%20%20%20alert(%27Could%20not%20copy%20the%20file%20names%20to%20the%20clipboard.%27)%3B%0A%20%20%20%20%20%20return%3B%0A%20%20%20%20%7D%20finally%20%7B%0A%20%20%20%20%20%20input.remove()%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%20%20alert(names.size%20%2B%20%27%E4%BB%B6%E3%81%AE%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E5%90%8D%E3%82%92%E3%82%B3%E3%83%94%E3%83%BC%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%27)%3B%0A%7D)()%3B" draggable="true" aria-describedby="install-guide">OneDrive ファイル名コピーをインストール</a>
+        <a href="./onedrive-filenames/index.html" aria-label="OneDrive ファイル名コピーの詳細">詳細</a>
+      </div>
+    </article>
+    <article class="tool">
       <h2>表エディタ</h2>
       <p class="tool-description">セルを編集して、編集できる HTML として保存。</p>
       <p class="tool-updated">最終更新日 <time datetime="2026-12-06">2026-12-06</time></p>
@@ -134,6 +143,12 @@ li + li { margin-top: .35rem; }
       <div class="tool-actions">
         <a href="./namecard/index.html">meishi を開く</a>
       </div>
+    </article>
+    <article class="tool">
+      <h2>ファイルハッシュ</h2>
+      <p class="tool-description">ファイルをドロップして、選んだアルゴリズムでハッシュを計算。</p>
+      <p class="tool-updated">最終更新日 <time datetime="2026-12-10">2026-12-10</time></p>
+      <div class="tool-actions"><a href="./file-hash/index.html">ファイルハッシュを開く</a></div>
     </article>
   </main>
   <script>
